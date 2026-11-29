@@ -381,7 +381,7 @@ pub enum OpError {
     #[diagnostic(
         code(tpl::ops::no_rendered_ref),
         help(
-            "in a fresh clone, restore the original rendered ref before `git tpl update`; see https://noirbizarre.github.io/git-tpl/usage/fetch/#restoring-an-absent-local-ref"
+            "in a fresh clone, restore the original rendered ref before `git tpl update`; see https://noirbizarre.github.io/git-tpl/commands/fetch/#restoring-an-absent-local-ref"
         )
     )]
     NoRenderedRef {
@@ -451,9 +451,8 @@ pub fn new_template(directory: &Path) -> Result<NewOutcome, OpError> {
     // and interpolating a basename directly would mishandle TOML metacharacters.
     let body = toml::to_string(&BTreeMap::from([("name", &name)]))
         .expect("a string-valued table always serializes as TOML");
-    let content = format!(
-        "#:schema https://noirbizarre.github.io/git-tpl/schema/template.schema.json\n\n{body}"
-    );
+    let content =
+        format!("#:schema https://noirbizarre.github.io/git-tpl/template.schema.json\n\n{body}");
     // Exclusive creation closes the check-then-write race and refuses even a
     // dangling symlink rather than following it to an unrelated destination.
     let mut file = std::fs::OpenOptions::new()
@@ -1776,7 +1775,7 @@ fn resolve_init(
 /// ancestor of the branch, so the *first* `update` would have no merge base and
 /// Git could not tell the user's edits from the template's — every file that
 /// differs would conflict, including ones the user customised that the template
-/// never changed. See `docs/adr/009-init-merges-unrelated-histories.md`, and
+/// never changed. See `docs/architecture/adr/009-init-merges-unrelated-histories.md`, and
 /// `tests/init.rs::without_a_merge_base_a_customisation_conflicts_the_template_never_touched`
 /// for the demonstration.
 #[allow(clippy::too_many_arguments)]
@@ -2381,7 +2380,7 @@ pub enum UpdateOutcome {
         /// Migrations newly crossed by this update, in application order.
         ///
         /// Empty on every ordinary update — a migration is discovered exactly
-        /// once, at whichever update first crosses it. See docs/adr/024.
+        /// once, at whichever update first crosses it. See docs/architecture/adr/024-template-migrations.md.
         migrations: Vec<AppliedMigration>,
         /// The intermediate, content-identical rename commit, when one was
         /// needed to make a move's rename reliably detectable by a plain
@@ -2389,7 +2388,7 @@ pub enum UpdateOutcome {
         ///
         /// `None` on almost every update, including most that carry a
         /// migration: only a move that lands alongside some other content
-        /// change to the same rendering needs it. See docs/adr/024.
+        /// change to the same rendering needs it. See docs/architecture/adr/024-template-migrations.md.
         moved_commit: Option<Oid>,
         /// Supplied answers that name no question in this template.
         ignored_answers: Vec<String>,
@@ -2600,7 +2599,7 @@ fn update_using<T: std::borrow::Borrow<Resolved>>(
     // needs no intermediate commit: the final commit built below already *is*
     // the pure rename. One is only inserted when a move lands alongside some
     // other content change in the same update — the case a plain `git merge`'s
-    // similarity heuristic could otherwise miss. See docs/adr/024.
+    // similarity heuristic could otherwise miss. See docs/architecture/adr/024-template-migrations.md.
     const MOVE_COMMIT_MESSAGE: &str = "tpl: apply migration moves\n\n\
          A content-identical rename, so that the merge that follows \
          attributes it correctly rather than seeing an unrelated \
@@ -2616,7 +2615,7 @@ fn update_using<T: std::borrow::Borrow<Resolved>>(
         // Append-only. The parent is the current tip, whatever the reason for
         // re-rendering — template moved, answer changed, data changed.
         // Rewriting would destroy the merge base the branch already shares
-        // with the ref. See docs/adr/005-append-only-refs.md.
+        // with the ref. See docs/architecture/adr/005-append-only-refs.md.
         _ => tip.into_iter().collect(),
     };
     // No tip to descend from: this rendering shares no ancestry with whatever
@@ -3451,7 +3450,7 @@ pub fn show(
 /// Merge the rendered ref into the current branch.
 ///
 /// Delegates entirely to the backend's merge. git-tpl contributes no conflict
-/// resolution — see `docs/adr/002-no-custom-reconciliation.md`.
+/// resolution — see `docs/architecture/adr/002-no-custom-reconciliation.md`.
 pub fn merge(
     project: &dyn GitBackend,
     project_root: &Path,

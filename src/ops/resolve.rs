@@ -4,7 +4,7 @@
 //! A template with `[extends]` resolves as a *chain*: this module fetches
 //! each ancestor in turn, checks it is pinned and not a repeat of one already
 //! seen, and folds the chain's manifests into one effective [`Manifest`]
-//! (`ops::extends::merge_chain`). See `docs/adr/034-template-inheritance.md`.
+//! (`ops::extends::merge_chain`). See `docs/architecture/adr/034-template-inheritance.md`.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;

@@ -1041,7 +1041,7 @@ impl World {
     /// test can choose whether the migration is the *only* thing that
     /// changed, or lands alongside an otherwise-unrelated template change —
     /// the two cases `update` tells apart when deciding whether a move needs
-    /// its own commit. See `docs/adr/024-template-migrations.md`.
+    /// its own commit. See `docs/architecture/adr/024-template-migrations.md`.
     pub fn add_migration(&self, filename: &str, content: &str) {
         self.template
             .repo

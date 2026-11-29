@@ -192,7 +192,7 @@ Ordinary `git push`/`git pull` ignore template refs; git-tpl does not push them 
 `tpl.autoPush` or `git tpl update --push` opts into pushing when update creates a rendered commit.
 Use `git tpl push` to publish an existing rendering or retry a failed push; fetching remains explicit.
 
-Full model: <https://noirbizarre.github.io/git-tpl/concepts/git-model/>.
+Full model: <https://noirbizarre.github.io/git-tpl/architecture/git-model/>.
 
 `git tpl switch TEMPLATE` changes the attached source while retaining its existing rendered ref ID and ancestry.
 Direct/transitive inheritance preserves existing config/root/answers; unrelated sources build fresh target config.
@@ -231,7 +231,7 @@ git tpl --version   # or: git-tpl --version
 
 Both spellings run the same program;
 `git-tpl` is handy when you would rather not depend on Git's subcommand resolution.
-If it is missing, point the user at <https://noirbizarre.github.io/git-tpl/getting-started/installation/> —
+If it is missing, point the user at <https://noirbizarre.github.io/git-tpl/usage/installation/> —
 do not assume it is preinstalled.
 
 ## Agent rules
@@ -313,7 +313,7 @@ do not assume it is preinstalled.
     does not adopt a ref, and an equal re-render starts unrelated history.
     Preserve both histories; merging into the project branch does not advance the ref being pushed.
     Only adopt an absent ref or fast-forward an ancestor, with conditional `git update-ref`;
-    see <https://noirbizarre.github.io/git-tpl/usage/fetch/>.
+    see <https://noirbizarre.github.io/git-tpl/commands/fetch/>.
 11. **Never amend, rebase, or force anything onto `refs/tpl/*`.**
     It is append-only by design; treat it as a read-only history you inspect and merge from, not one you rewrite.
 12. **Templates cannot execute code.**
@@ -415,7 +415,7 @@ or locate the original rendering (not its project merge commit) in full merged p
 Create only an absent ref with `git update-ref "$ref" "$candidate" ''`.
 The empty expected old value prevents overwriting an existing or concurrently created ref.
 Equal rendered trees do not recreate the original merge ancestry.
-See <https://noirbizarre.github.io/git-tpl/usage/fetch/#restoring-an-absent-local-ref>.
+See <https://noirbizarre.github.io/git-tpl/commands/fetch/#restoring-an-absent-local-ref>.
 
 ```sh
 git tpl status --json          # exit 2 / "templateMoved": true → work to do

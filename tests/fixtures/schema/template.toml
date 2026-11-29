@@ -1,4 +1,4 @@
-#:schema ../../../docs/schema/template.schema.json
+#:schema ../../../docs/template.schema.json
 
 name = "comprehensive"
 description = "Every manifest section and question kind"

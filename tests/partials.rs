@@ -5,7 +5,7 @@
 //! from being rendered into the project, and it is why no manifest key and no
 //! skip rule were needed to support this.
 //!
-//! See `docs/adr/012-template-loader.md`.
+//! See `docs/architecture/adr/012-template-loader.md`.
 
 mod common;
 

@@ -91,6 +91,19 @@ gh ship validate
 
 so a release cannot break at the moment you need it.
 
+### Repository requirements
+
+Release jobs authenticate as a GitHub App so their Release PRs and dispatches trigger subsequent workflows.
+The `release` environment holds `APP_CLIENT_ID` and `APP_PRIVATE_KEY`.
+Install the App on this repository with Contents, Actions, Pull requests, and Issues read/write permissions.
+Preparation runs `gh ship sign` to recreate its release commit with GitHub's signature.
+
+Use squash-merge settings `squash_merge_commit_title: PR_TITLE` and `squash_merge_commit_message: BLANK`
+so the Conventional Commit PR title supplies the release input.
+Own the crate name and configure [Trusted Publishing](#cratesio) for the publication workflow.
+The `homebrew` environment holds `TAP_TOKEN` scoped to `noirbizarre/homebrew-tap`;
+the `aur` environment holds `AUR_SSH_PRIVATE_KEY` for the account owning both packages.
+
 ## Assets
 
 Six targets, named `git-tpl_<tag>_<platform>.<ext>`:

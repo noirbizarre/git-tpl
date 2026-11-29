@@ -3,7 +3,7 @@
 //! The rendered tree contains only rendered files. Everything about *what
 //! produced it* lives in the commit message, where it is attached to the tree
 //! it describes, readable with plain Git, and absent from every diff.
-//! See `docs/adr/008-provenance-in-trailers.md`.
+//! See `docs/architecture/adr/008-provenance-in-trailers.md`.
 
 use std::fmt;
 

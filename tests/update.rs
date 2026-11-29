@@ -789,26 +789,51 @@ fn a_recorded_copyright_year_replays_without_acquiring_a_datetime_seed() {
     assert_eq!(world.project.working_state(), before);
 }
 
-#[test]
-fn a_changed_rendering_preserves_exact_configuration_bytes_when_answers_and_locks_are_unchanged() {
+#[rstest::rstest]
+#[case(false, false)]
+#[case(false, true)]
+#[case(true, false)]
+#[case(true, true)]
+fn updates_preserve_legacy_and_custom_schema_directives_without_semantic_configuration_changes(
+    #[case] changes_output: bool,
+    #[case] custom_directive: bool,
+) {
     let world = World::new();
     world.init(&[]).success();
     let config_path = ".config/git.tpl.toml";
+    let legacy = world
+        .project
+        .read(config_path)
+        .lines()
+        .filter(|line| !line.starts_with("#:schema "))
+        .collect::<Vec<_>>()
+        .join("\n");
     let custom = format!(
         "# A hand-written annotation that must survive.\n{}\n# Keep this trailing comment too.\n",
-        world
-            .project
-            .read(config_path)
-            .replace("[answers]", "[answers] # custom formatting")
+        legacy.replace("[answers]", "[answers] # custom formatting")
     );
+    let custom = if custom_directive {
+        format!("#:schema ./custom.schema.json\n{custom}")
+    } else {
+        custom
+    };
     world.project.write(config_path, &custom);
     world.project.commit_all("annotate project configuration");
-    world.move_template();
+    if changes_output {
+        world.move_template();
+    }
     let before = world.project.working_state();
     let result = tpl(&world.project, &["--json", "update", "--defaults"])
         .success()
         .json();
-    assert_eq!(result["result"], "updated");
+    assert_eq!(
+        result["result"],
+        if changes_output {
+            "updated"
+        } else {
+            "upToDate"
+        }
+    );
     assert_eq!(result["answersChanged"], false);
     assert_eq!(world.project.read(config_path), custom);
     assert_eq!(world.project.working_state(), before);
@@ -1562,7 +1587,7 @@ fn dry_runs_and_updates_reject_the_same_invalid_migration_moves() {
     }
 }
 //
-// See `docs/adr/024-template-migrations.md`. `World::add_migration` writes
+// See `docs/architecture/adr/024-template-migrations.md`. `World::add_migration` writes
 // directly to the template repository's `migrations/` directory; these
 // tests additionally rename or edit files under `template/` themselves, so
 // that the *rendered* output actually changes shape the way a real

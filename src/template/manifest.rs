@@ -218,7 +218,7 @@ impl DataSourceDecl {
     }
 }
 
-/// A declared parent template. See `docs/adr/034-template-inheritance.md`.
+/// A declared parent template. See `docs/architecture/adr/034-template-inheritance.md`.
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ExtendsDecl {
@@ -847,7 +847,7 @@ impl Manifest {
     /// Deliberately excludes the template's own revision: a file rendering its
     /// template's SHA would change on every template commit, which is exactly
     /// the non-determinism the design avoids. The revision goes in the commit
-    /// trailers instead. See `docs/adr/006-no-runtime-context.md`.
+    /// trailers instead. See `docs/architecture/adr/006-no-runtime-context.md`.
     pub fn metadata(&self) -> Value {
         let mut map = BTreeMap::new();
         map.insert("name".to_string(), Value::String(self.name.clone()));

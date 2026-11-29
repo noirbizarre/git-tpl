@@ -1,7 +1,7 @@
 //! Migrations: a message and path moves declared across a version boundary.
 //!
 //! No template ever declares a version, and no project ever records one — see
-//! `docs/adr/024-template-migrations.md`. Instead, a migration is a file in
+//! `docs/architecture/adr/024-template-migrations.md`. Instead, a migration is a file in
 //! the template repository's [`MIGRATIONS_DIR`], and `git tpl update`
 //! discovers which ones are *new* by diffing the template's own tree between
 //! the previously recorded `Template-Commit` (already read back from
@@ -42,7 +42,7 @@ pub const MIGRATIONS_DIR: &str = "migrations";
 /// `from`/`to` are rendered *output* paths — the same namespace `git tpl
 /// diff` reports — not template source paths, and are literal strings: a
 /// migration cannot yet express a move whose destination depends on an
-/// answer. See docs/adr/024, "explicitly out of scope".
+/// answer. See docs/architecture/adr/024-template-migrations.md, "explicitly out of scope".
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Move {
     /// Where the file was, in the previously rendered tree.
@@ -275,7 +275,7 @@ pub fn parse(text: &str, path: &str) -> Result<Migration, MigrationError> {
 /// migration file must never be deleted from the template repository once
 /// shipped. Doing so removes it from every future diff too, and a project
 /// that skipped both its addition and its removal would never discover it.
-/// See docs/adr/024.
+/// See docs/architecture/adr/024-template-migrations.md.
 pub fn discover_new(
     template: &dyn GitBackend,
     old_tree: Oid,
@@ -316,7 +316,7 @@ pub fn discover_new(
 /// at the old one, which is what makes plain `git merge`'s own
 /// similarity-based rename detection reliably attribute the move to the
 /// user's own edits rather than losing them to an unrelated delete and add.
-/// See docs/adr/024.
+/// See docs/architecture/adr/024-template-migrations.md.
 pub fn apply_moves(
     project: &dyn GitBackend,
     base_tree: Oid,

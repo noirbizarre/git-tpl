@@ -2,7 +2,7 @@
 //!
 //! It records the template reference, answers and composed-child revision locks
 //! needed to reproduce the rendering. No rendered output, merge state or local preferences. See
-//! `docs/adr/010-config-location.md`.
+//! `docs/architecture/adr/010-config-location.md`.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -13,6 +13,9 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::template::Value;
+
+#[cfg(test)]
+mod schema;
 
 /// Where the configuration lives, relative to the project root.
 ///
@@ -93,6 +96,7 @@ pub enum ConfigError {
 
 /// The project configuration.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct Config {
     /// Which template this project came from.
     pub template: TemplateRef,
@@ -112,6 +116,7 @@ pub struct Config {
 
 /// One selected `[[compose]]` declaration and the commit it resolved to.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct ComposedRef {
     /// Parent list question naming this child; unique within a template.
     pub from: String,
@@ -126,6 +131,7 @@ pub struct ComposedRef {
 
 /// The `[template]` table.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct TemplateRef {
     /// Any Git URL, or a path on this machine.
     pub source: String,
@@ -321,7 +327,8 @@ impl Config {
         // changing an answer and running `git tpl update` is the supported way
         // to change your mind about a choice made at init time.
         Ok(format!(
-            "# git-tpl — https://noirbizarre.github.io/git-tpl/configuration/\n\
+            "#:schema https://noirbizarre.github.io/git-tpl/project.schema.json\n\
+             # git-tpl — https://noirbizarre.github.io/git-tpl/reference/configuration/\n\
              #\n\
              # This file is versioned with the project. Edit an answer and run\n\
              # `git tpl update` to re-render the template with it.\n\

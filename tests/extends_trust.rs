@@ -2,7 +2,7 @@
 //!
 //! A remote ancestor's `source` is chosen by the *template author*, exactly
 //! like a `[data]` `kind = "git"` source, so cloning it needs the same
-//! confirmation — see `docs/adr/034-template-inheritance.md`. A `file://` URL
+//! confirmation — see `docs/architecture/adr/034-template-inheritance.md`. A `file://` URL
 //! is a real clone as far as libgit2 is concerned (the same code path,
 //! `tests/data_git.rs`'s own rationale), so nothing here needs to leave the
 //! machine to be honest about what it proves.

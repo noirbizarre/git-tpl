@@ -6,11 +6,8 @@ use serde_json::{Value, json};
 
 use super::{Manifest, TOP_LEVEL_KEYS};
 
-const SCHEMA_PATH: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/docs/schema/template.schema.json"
-);
-const SCHEMA_URL: &str = "https://noirbizarre.github.io/git-tpl/schema/template.schema.json";
+const SCHEMA_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/docs/template.schema.json");
+const SCHEMA_URL: &str = "https://noirbizarre.github.io/git-tpl/template.schema.json";
 
 /// Intersect rather than replace: a new declaration constraint must not discard
 /// the field's derived type, nor rely on siblings of `$ref` (ignored in Draft 7).

@@ -27,7 +27,7 @@ Issues carry an `area:` label matching the layout in `AGENTS.md`:
 Two labels are worth knowing about:
 
 - [`adr-needed`][adr-needed] — the design is not settled. These need an argument before they need code, and that
-  argument belongs in an [ADR](../adr/README.md).
+  argument belongs in an [ADR](../architecture/adr/README.md).
 - [`good first issue`][good-first-issue] — small, self-contained, and the surrounding code is already understood.
 
 ## Decided, and not changing
@@ -35,22 +35,22 @@ Two labels are worth knowing about:
 Some things are absent on purpose.
 Proposing them again costs everyone an afternoon, so they are written down.
 
-The [declined features](contributing.md#things-that-will-be-declined) list covers the big ones — custom merge
+The [contribution policy](contributing.md) covers the big ones — custom merge
 logic, a second template engine, code execution from templates, runtime values in the render context,
 implicit/default ref pushing and fetching, Copier compatibility.
 Explicit `tpl.autoPush` or `update --push` consent is supported; fetching remains explicit.
 
 **Git source objects are cached, symbolic refs are fresh.** Repeated acquisition now reuses source objects across runs.
 Branches, tags and default branches refresh online; cached full commits support offline use.
-See [the cache commands](../usage/cache.md) and [ADR-045](../adr/045-source-object-cache.md).
+See [the cache commands](../commands/cache.md) and [ADR-045](../architecture/adr/045-source-object-cache.md).
 
 **Checksum-pinned HTTP content is cached by SHA-256.** Every cached body is verified before use, including offline.
 Unpinned HTTP data remains network-dependent and is never cached between runs.
-See [ADR-051](../adr/051-checksum-http-cache.md).
+See [ADR-051](../architecture/adr/051-checksum-http-cache.md).
 
 ## Changing your mind, or ours
 
-A hard-to-reverse decision arrives as an [ADR](../adr/README.md): the context, the decision, and the consequences
+A hard-to-reverse decision arrives as an [ADR](../architecture/adr/README.md): the context, the decision, and the consequences
 somebody will live with.
 Superseding an existing ADR is the supported way to reverse one; a PR that quietly works around it is not.
 

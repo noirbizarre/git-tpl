@@ -11,7 +11,7 @@
 //! Nothing here may reach a rendered tree. `[defaults]` seeds a prompt and is
 //! ignored when nobody is prompted, `[shortcuts]` are expanded before the URL
 //! is recorded, and `[trust]` authorises a fetch rather than changing what is
-//! rendered. See `docs/adr/013-user-configuration.md`.
+//! rendered. See `docs/architecture/adr/013-user-configuration.md`.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -22,6 +22,9 @@ use serde::Deserialize;
 use thiserror::Error;
 
 use crate::template::Value;
+
+#[cfg(test)]
+mod schema;
 
 /// The application directory under `$XDG_CONFIG_HOME`.
 pub const CONFIG_DIR: &str = "git-tpl";
@@ -54,7 +57,7 @@ pub enum UserConfigError {
     #[error("invalid user configuration in `{name}`: {message}")]
     #[diagnostic(
         code(tpl::userconfig::parse),
-        url("https://noirbizarre.github.io/git-tpl/configuration/")
+        url("https://noirbizarre.github.io/git-tpl/reference/configuration/")
     )]
     Parse {
         /// The file's display name.
@@ -89,12 +92,13 @@ pub enum UserConfigError {
 /// this file, so an unrecognised key is a typo, and silently ignoring it is how
 /// somebody spends an afternoon wondering why a shortcut had no effect.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct UserConfig {
     /// Prompt defaults, keyed by question name.
     ///
     /// A seed and never an answer. See [`UserConfig`]'s module documentation
-    /// and `docs/adr/013-user-configuration.md`.
+    /// and `docs/architecture/adr/013-user-configuration.md`.
     #[serde(default)]
     pub defaults: BTreeMap<String, Value>,
 
@@ -109,6 +113,7 @@ pub struct UserConfig {
 
 /// The `[trust]` table.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema, serde::Serialize))]
 #[serde(deny_unknown_fields)]
 pub struct Trust {
     /// Glob patterns matched against the normalised template URL.

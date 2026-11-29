@@ -382,7 +382,7 @@ pub fn lint(
 /// Only what [`crate::migration::parse`] can check without a project is
 /// checked here — `move_source_missing`/`move_target_exists` need the
 /// previous rendered tree, which a lint run does not have, and are refused at
-/// `update` time instead. See docs/adr/024.
+/// `update` time instead. See docs/architecture/adr/024-template-migrations.md.
 fn check_migrations(
     template: &dyn GitBackend,
     repo_entries: &[TreeEntry],
@@ -434,7 +434,7 @@ fn check_migrations(
                     "tpl::lint::invalid_migration",
                     &entry.path,
                     error.to_string(),
-                    "see docs/adr/024-template-migrations.md for the schema a \
+                    "see docs/reference/migrations.md for the schema a \
                      migration file must follow."
                         .into(),
                 ));
@@ -911,11 +911,11 @@ const GLOBAL_FUNCTIONS: &[&str] = &["range", "dict", "namespace", "debug"];
 /// A `when`-gated question read outside its own guard.
 ///
 /// ADR-014 exempts manifest expressions from `strict` for exactly this reason
-/// (see `docs/adr/014-strict-undefined.md`): a question whose `when` is false
+/// (see `docs/architecture/adr/014-strict-undefined.md`): a question whose `when` is false
 /// has **no value** — it is absent from the context, not null — and the
 /// documented idiom for reading one anywhere else is
 /// `{% if name is defined %}` or `{{ name | default(...) }}`
-/// (`docs/templates/questions.md`). File bodies get no such exemption, so
+/// (`docs/reference/templates/questions.md`). File bodies get no such exemption, so
 /// `{{ docs_accent }}` in a file that is not itself gated by `docs` renders
 /// fine for every answer set that turns `docs` on, and fails for the one that
 /// turns it off — and once `strict` is the default, fails with no warning

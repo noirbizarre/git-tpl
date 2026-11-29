@@ -12,7 +12,7 @@ extend-exclude = [
 
 [default.extend-words]
 # A deliberate typo. `tests/questions.rs` asserts that git-tpl reports it with a
-# "did you mean `project_name`?" suggestion, and `docs/templates/questions.md`
+# "did you mean `project_name`?" suggestion, and `docs/reference/templates/questions.md`
 # shows that diagnostic. Correcting it here would delete the test that proves
 # the suggestion works.
 projct = "projct"

@@ -2,7 +2,7 @@
 //!
 //! The other test files pin *behaviour*: an exit code, a ref that moved, a key
 //! a script has hard-coded. This one pins *layout* — the human transcripts
-//! `docs/usage/` shows a reader, and the envelopes `docs/reference/json.md`
+//! `docs/commands/` shows a reader, and the envelopes `docs/reference/json.md`
 //! calls a contract. Neither had a whole-output test, so a change to a
 //! `theme.rs` helper could rewrite a documented transcript and ship.
 //!
@@ -124,7 +124,7 @@ fn log_displays_compact_conventional_subjects_and_absolute_dates() {
     );
 }
 
-/// `docs/usage/status.md` — before anything is rendered.
+/// `docs/commands/status.md` — before anything is rendered.
 #[test]
 fn status_says_when_nothing_has_been_rendered_yet() {
     let world = World::new();
@@ -142,7 +142,7 @@ fn status_says_when_nothing_has_been_rendered_yet() {
     snapshot("status_nothing_rendered", &world, &output);
 }
 
-/// `docs/usage/status.md:9` — the field block, and its alignment.
+/// `docs/commands/status.md` — the field block, and its alignment.
 #[test]
 fn status_reports_the_template_the_revision_and_the_worktree() {
     let world = World::new();
@@ -153,7 +153,7 @@ fn status_reports_the_template_the_revision_and_the_worktree() {
     snapshot("status_up_to_date", &world, &output);
 }
 
-/// `docs/usage/status.md` — the pending form, including the closing advice.
+/// `docs/commands/status.md` — the pending form, including the closing advice.
 ///
 /// Exit 2 is the documented "pending" code, and it is asserted rather than left
 /// to the snapshot so that a wrong code fails by name.
@@ -166,7 +166,7 @@ fn status_reports_a_moved_template_as_pending() {
     snapshot("status_pending", &world, &output);
 }
 
-/// `docs/usage/diff.md:13` — the change lines and the totals line.
+/// `docs/commands/diff.md` — the change lines and the totals line.
 #[test]
 fn diff_stat_summarises_what_a_merge_would_change() {
     let world = pending();
@@ -177,7 +177,7 @@ fn diff_stat_summarises_what_a_merge_would_change() {
     snapshot("diff_stat", &world, &output);
 }
 
-/// `docs/usage/update.md:57` — the headline, the change list and the advice.
+/// `docs/commands/update.md` — the headline, the change list and the advice.
 #[test]
 fn update_reports_what_changed() {
     let world = pending();
@@ -187,7 +187,7 @@ fn update_reports_what_changed() {
     snapshot("update_changed", &world, &output);
 }
 
-/// `docs/usage/update.md:81` — the one-line no-op.
+/// `docs/commands/update.md` — the one-line no-op.
 #[test]
 fn update_says_when_it_is_already_up_to_date() {
     let world = World::new();
@@ -198,7 +198,7 @@ fn update_says_when_it_is_already_up_to_date() {
     snapshot("update_up_to_date", &world, &output);
 }
 
-/// `docs/usage/init.md:65` — everything `init` says about a fresh attachment.
+/// `docs/commands/init.md` — everything `init` says about a fresh attachment.
 #[test]
 fn init_reports_what_it_created() {
     let world = World::new();
@@ -208,7 +208,7 @@ fn init_reports_what_it_created() {
     snapshot("init_created", &world, &output);
 }
 
-/// `docs/usage/backport.md` — the summary, and the `git am` line it ends on.
+/// `docs/commands/backport.md` — the summary, and the `git am` line it ends on.
 ///
 /// The whole transcript, patch included, because that page's claim is that the
 /// last line is exactly what you run next. If the summary and the patch ever
@@ -229,7 +229,7 @@ fn backport_reports_the_patch_and_how_to_apply_it() {
     snapshot("backport_patch", &world, &output);
 }
 
-/// `docs/usage/backport.md` — the refusal a user meets most.
+/// `docs/commands/backport.md` — the refusal a user meets most.
 #[test]
 fn backport_refuses_a_change_to_a_substituted_line() {
     let world = World::new();

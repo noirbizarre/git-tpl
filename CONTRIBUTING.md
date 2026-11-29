@@ -6,7 +6,11 @@ The toolchain is managed by [mise](https://mise.jdx.dev/); every tool is pinned
 to an exact build in `mise.lock`, so a local run and a CI run use the same
 versions.
 
+Install Rust through rustup, then clone the repository and install the managed tools:
+
 ```bash
+git clone https://github.com/noirbizarre/git-tpl
+cd git-tpl
 mise install          # the tools and Git hooks
 ```
 
@@ -99,7 +103,8 @@ within an edit loop and select Cargo packages/targets for focused checks; a
 nextest runtime filter alone does not necessarily reduce compiled targets.
 
 Clippy runs through `mise run lint` and in CI rather than in the commit hooks.
-Run `mise run ci` before pushing, as required by [AGENTS.md](AGENTS.md).
+Run `mise run ci` before pushing, as required by
+[AGENTS.md](https://github.com/noirbizarre/git-tpl/blob/main/AGENTS.md).
 
 ## Tasks
 
@@ -159,7 +164,8 @@ mise run ci
 
 This runs formatting, Clippy, spelling, workflow and Markdown linting, tests and the documentation build.
 Use targeted checks while developing, and report any checks that could not run.
-The full contribution guidelines live in [docs/development/contributing.md](docs/development/contributing.md).
+The [architecture documentation](https://noirbizarre.github.io/git-tpl/architecture/implementation/)
+explains the implementation boundaries and enforced invariants.
 
 ## Commits
 
@@ -184,52 +190,79 @@ spelling checks are temporarily disabled pending
 [the upstream commit/rebase fix](https://github.com/crate-ci/typos/pull/1605).
 Commitizen still validates commit messages on `commit-msg`.
 
+## Testing and style
+
+Integration tests build real Git repositories in temporary directories, never mock Git.
+Configure a Git identity before running them.
+Test names are sentences describing the behavior that would break.
+Use `mise run snapshots` to review changed insta snapshots;
+changes to documented transcripts and JSON envelopes need corresponding documentation edits.
+
+Every non-obvious line should explain why it exists, preferably naming the failure it prevents.
+User-visible changes need documentation in the same PR, and bug fixes need a regression test.
+Changes to fundamental semantics need an architecture decision record.
+See the [ADR index](https://noirbizarre.github.io/git-tpl/architecture/adr/).
+
+### Prompt checks
+
+Prompt interactions use stderr so stdout remains suitable for machine consumers.
+git-tpl owns input validation because the prompt library's grapheme and pattern semantics differ from the template contract.
+After prompt changes, run the Unix PTY checks:
+
+```sh
+mise exec -- cargo test --test prompts --test primitive_prompt --test choice_bounds
+```
+
+Windows presentation also needs an interactive terminal check.
+
+### Maintaining published schemas
+
+The template, project, and user schemas live at `docs/template.schema.json`, `docs/project.schema.json`,
+and `docs/user.schema.json`.
+After changing input types or declaration validation, regenerate them explicitly:
+
+```sh
+mise run schema:generate
+```
+
+Test-only Schemars derives follow the parser types; small semantic constraints cover validation derives cannot infer.
+Keep parser/schema contract cases aligned.
+Normal tests check freshness and Draft 7 validity without fetching schemas or rewriting artifacts.
+The documentation build publishes the three files at the site root.
+
+## Contribution policy
+
+The following proposals conflict with the project's design:
+
+- Custom merge/reconciliation logic: Git already owns it.
+- A second template engine: MiniJinja is the engine.
+- Code execution from rendering or init, including post-render tasks.
+  A template can address the user with a note, not run their setup.
+  The explicit test harness and native-Git integration are separate capabilities.
+- A dedicated detach command: removing `.config/git.tpl.toml` stops future updates;
+  rendered files are already ordinary project content, and retained refs preserve reattachment ancestry.
+- A test-case matrix language: explicit case files keep combinations understandable.
+- Runtime clock, environment, or machine values in rendering context.
+  Interactive prompt seeds are confirmed answers, not runtime context.
+- Implicit/default ref pushing or fetching.
+  Explicit `tpl.autoPush` or `update --push` consent is supported; fetching remains explicit.
+- Copier or Cruft compatibility.
+
+These decisions and their rationale are recorded in the
+[ADRs](https://noirbizarre.github.io/git-tpl/architecture/adr/).
+A change of direction needs a superseding ADR.
+Extra filters and globals create a lasting compatibility surface and are reviewed case by case under
+[ADR-058](https://noirbizarre.github.io/git-tpl/architecture/adr/058-reviewed-template-conveniences/).
+
 ## Releases
 
 Releases are run by [gh-ship](https://github.com/noirbizarre/gh-ship).
 **Never bump a version or push a tag by hand.**
 
-1. A push to `main` triggers 🚢 Ship, which runs `gh ship run` to route preparation or publication.
-2. For a normal push, it dispatches 🚀 Prepare Release, which asks git-cliff for the next
-   version, writes `CHANGELOG.md`, bumps `Cargo.toml`, commits, and uploads a
-   `ship.release.json` artifact describing what would ship.
-3. gh-ship opens (or updates) the Release PR from `release/next`. Review it.
-4. Merging it triggers 🚢 Ship again, where `gh ship run` selects publication: it tags the
-   merge commit, creates a draft release, dispatches 📦 Publish Release to
-   attach the binaries and publish to crates.io, then makes the
-   release public.
-
-Nothing to release is the normal case for step 1, and costs one workflow run
-reporting `changed: false`.
-
-`gh ship validate` runs on every pull request, so a broken release contract
-fails on the PR rather than mid-release.
-
-### Repository requirements
-
-The release jobs authenticate as a GitHub App, not with `GITHUB_TOKEN` — the
-default token cannot trigger workflows, so a Release PR it authored would show
-no CI results. That means the repository needs:
-
-- a `release` environment holding the variable `APP_CLIENT_ID` and the secret
-  `APP_PRIVATE_KEY`.
-- the corresponding GitHub App installed on `noirbizarre/git-tpl` with
-  Contents, Actions, Pull requests and Issues read/write permissions.
-
-Preparation runs `gh ship sign` to re-create the release commit with GitHub's signature.
-
-Also configure:
-
-- squash-merge settings of `squash_merge_commit_title: PR_TITLE` and
-  `squash_merge_commit_message: BLANK`, so the squash commit subject is the
-  Conventional Commit title from `.github/ship.yml`.
-- ownership of the crate name `git-tpl` on crates.io, and Trusted Publishing
-  configured for owner `noirbizarre`, repository `git-tpl`, workflow
-  `publish-release.yaml`, and environment `release`.
-- a `homebrew` environment holding the secret `TAP_TOKEN`, scoped to push to
-  `noirbizarre/homebrew-tap` only.
-- an `aur` environment holding the secret `AUR_SSH_PRIVATE_KEY`, for the AUR
-  account that owns the `git-tpl-bin` and `git-tpl` packages.
+Pushes to `main` prepare a Release PR; merging it publishes the reviewed release.
+`gh ship validate` runs on every pull request.
+The [release guide](https://noirbizarre.github.io/git-tpl/development/releasing/)
+owns the workflow, publication requirements, assets, and packaging procedures.
 
 ### Documentation and coverage services
 

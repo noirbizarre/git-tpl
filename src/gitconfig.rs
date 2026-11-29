@@ -4,7 +4,7 @@
 //! contributor cloning this repository need it to be true?** The template
 //! source, yes — a fresh clone must be understandable without any Git
 //! configuration at all. `tpl.autoPush`, no — that is a statement about how one
-//! person works. See `docs/adr/010-config-location.md`.
+//! person works. See `docs/architecture/adr/010-config-location.md`.
 
 use crate::git::{GitBackend, GitError};
 
@@ -26,7 +26,7 @@ mod keys {
 /// precedence — repository, user, system — decides what that is. The result may
 /// only pre-fill a prompt. It never reaches the rendered tree except as an
 /// answer a human accepted, which is recorded in `.config/git.tpl.toml` like
-/// any other. See `docs/adr/006-no-runtime-context.md`.
+/// any other. See `docs/architecture/adr/006-no-runtime-context.md`.
 ///
 /// An empty value counts as unset, so a blank `user.name` falls back to the
 /// template's own default rather than pre-filling a prompt with nothing.

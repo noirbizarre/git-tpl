@@ -2,7 +2,7 @@
 //!
 //! Every project/template relationship gets a dedicated ref,
 //! `refs/tpl/<template-id>`. This module owns turning a template source into
-//! that id. See `docs/adr/001-rendered-ref-model.md`.
+//! that id. See `docs/architecture/adr/001-rendered-ref-model.md`.
 
 use std::fmt;
 

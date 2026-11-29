@@ -3,7 +3,7 @@
 # Single crate, `[lib]` + `[[bin]]`, matching the convention of the sibling
 # projects (gh-ship, gh-settings). The library holds the whole engine; the
 # binary is a thin CLI over it, so integration tests can exercise either.
-# See docs/adr/004-single-crate.md.
+# See docs/architecture/adr/004-single-crate.md.
 
 [package]
 name = "git-tpl"

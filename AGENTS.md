@@ -10,7 +10,7 @@ git-tpl renders a template into a Git ref. Updating the template advances that r
 That sentence is the whole design. Most proposals that feel like improvements are proposals to do something Git
 already does, and they should be declined.
 
-Read `docs/concepts/git-model.md` before changing anything structural.
+Read `docs/architecture/git-model.md` before changing anything structural.
 
 ## Non-negotiable invariants
 
@@ -119,12 +119,12 @@ operation in their own right, so they carry no `Error` enum or `tpl::<name>::*` 
 own — their failures are `backport`'s failures. `extends` is the same shape as `resolve` in this respect, not the
 same shape as `hunks`: it has its own `ExtendsError` and its own `tpl::extends::*` codes, because a chain fails in
 ways specific to it. A change to a command-shaped file almost certainly needs a documentation change in
-`docs/usage/`; a change to a supporting mechanism does not, unless it changes what `backport` itself does.
+`docs/commands/`; a change to a supporting mechanism does not, unless it changes what `backport` itself does.
 
 **`skills/git-tpl/SKILL.md`** — a second, independent description of the CLI surface, written for an agent
 working in *another* project. Nothing notices when it drifts except a human reading a diff, so treat any change to
 `src/cli.rs`, `src/report.rs`, a diagnostic code, or an `src/ops/` command the skill names in its "Commands used
-above" table as also needing this file updated, in the same PR — the same discipline `docs/usage/` already gets.
+above" table as also needing this file updated, in the same PR — the same discipline `docs/commands/` already gets.
 
 **Anything user-visible** — update the corresponding page under `docs/`. In the same PR. A feature is not finished
 when it works; it is finished when someone else can find out that it works.
@@ -227,11 +227,11 @@ The tasks recover a missing local template ref from merged render history; fresh
 `mise run tpl:check` updates that ref before checking drift and can record changed answers and child locks in project config.
 Preserve the project's library name `tpl`, release inputs and archive layouts, runtime man/completion generation,
 both AUR packages, and the invariants above when reconciling template changes.
-See [development setup](docs/development/setup.md) for tooling and cache details.
+See [contributing](CONTRIBUTING.md) for tooling and cache details.
 
 ## Things that will be declined
 
-With reasons, in `docs/development/contributing.md`. Briefly: custom merge logic, a second template engine, code
+With reasons, in `CONTRIBUTING.md`. Briefly: custom merge logic, a second template engine, code
 execution from templates, runtime values in the render context, implicit/default ref pushing or fetching,
 Copier compatibility.
 Explicit `tpl.autoPush` or `update --push` consent is supported; fetching remains explicit.
