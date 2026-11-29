@@ -33,6 +33,7 @@ fn main() -> ExitCode {
     install_diagnostic_hook(&cli);
 
     let result = match cli.command {
+        Command::New => commands::new(&cli.global),
         Command::Cache(args) => commands::cache(args, &cli.global),
         // Every command returns its own exit code. `status` is the only one
         // that returns anything but SUCCESS, but splitting the authority — the

@@ -333,6 +333,7 @@ do not assume it is preinstalled.
 
 | Task | Command |
 |---|---|
+| Start authoring a template in the current directory | `git tpl new --json` |
 | See a template's questions before answering them | `git tpl --json questions <template>` |
 | Scaffold a new project | `git tpl init <template> <dir> --create --answers-from a.toml --defaults --json` |
 | Adopt git-tpl in an existing project | `git tpl init <template> --answers-from a.toml --defaults --json` |
@@ -351,6 +352,16 @@ do not assume it is preinstalled.
 | Run a template's own test suite | `git tpl test --json` (check `summary.failed`, not just `ok`) |
 
 ## Workflows
+
+### Start authoring a template
+
+Run `git tpl new --json` inside the directory that will contain the template.
+It creates only `template.toml`, with the published schema directive and a name taken from the directory basename.
+Add renderable files under `template/`, edit the manifest, and initialize/commit the Git repository when ready.
+The command works without a repository and does not load user configuration or access the network.
+JSON success carries `path` (`template.toml`, relative to the invocation directory) and `name`.
+On `tpl::ops::manifest_exists`, edit the existing manifest or use another directory; the destination is never overwritten.
+On `tpl::ops::template_name_unavailable`, use a directory with a UTF-8 basename rather than a filesystem root.
 
 ### Bootstrap a new project
 
@@ -606,6 +617,7 @@ case-level `trust` only controls data loading during cases, and `test` has no in
 
 | Command | Synopsis | Key JSON fields |
 |---|---|---|
+| `new` | `git tpl new` | `path`,`name` |
 | `questions` | `git tpl --json questions <template>` | `questions[]{name,default,defaultIsExpression,when,choices,defaultWhenSkipped}` |
 | `init` | `git tpl init <template> [<dir>] [--create] [--answer k=v]... [--answers-from f]... [--defaults] [--dry-run]` | `id`,`ref`,`revision`,`commit`,`changes[]`,`merge{result,...}` |
 | `status` | `git tpl status` | `templateMoved`,`merged`,`availableReferenceDescription`,`availableCommit`,`renderedReference`,`worktreeClean`,`remote{ahead,behind}` |

@@ -37,6 +37,7 @@ nav = [
     { "Determinism" = "concepts/determinism.md" },
   ] },
   { "Usage" = [
+    { "new" = "usage/new.md" },
     { "init" = "usage/init.md" },
     { "update" = "usage/update.md" },
     { "switch" = "usage/switch.md" },

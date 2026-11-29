@@ -144,6 +144,7 @@ fn every_command_emits_exactly_one_json_object_on_success() {
 
     let source = world.template.source();
     let commands: Vec<Vec<&str>> = vec![
+        vec!["new"],
         vec!["update", "--defaults", "--dry-run"],
         vec!["update", "--defaults"],
         // Twice: the second run has nothing to do, which is the outcome that

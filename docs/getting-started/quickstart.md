@@ -10,12 +10,16 @@ A template is a normal Git repository with a `template.toml` at its root and the
 
 ```sh
 mkdir rust-library-template && cd rust-library-template
+git tpl new
 git init
 ```
 
-`template.toml`:
+[`git tpl new`](../usage/new.md) creates a minimal manifest with the editor schema directive.
+Edit `template.toml` to describe this template:
 
 ```toml
+#:schema https://noirbizarre.github.io/git-tpl/schema/template.schema.json
+
 name = "rust-library"
 description = "A small Rust library"
 
