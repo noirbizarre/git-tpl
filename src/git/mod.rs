@@ -3,7 +3,7 @@
 //! libgit2 is the only backend, but it is confined to [`libgit2`] so that the
 //! domain, rendering and CLI layers never name a `git2` type. That confinement
 //! is enforced by the `git-backend-isolation` prek hook, because a trait alone
-//! enforces nothing — see `docs/adr/011-git-backend-isolation.md`.
+//! enforces nothing — see `docs/architecture/adr/011-git-backend-isolation.md`.
 
 // `.gitignore` evaluation is ours rather than libgit2's, because libgit2 will
 // not let a negation override a lower-precedence ignore file — see ADR-017.
@@ -697,7 +697,7 @@ pub trait GitBackend {
     ///
     /// Implemented with the backend's own merge. git-tpl contributes no
     /// conflict resolution of its own — see
-    /// `docs/adr/002-no-custom-reconciliation.md`.
+    /// `docs/architecture/adr/002-no-custom-reconciliation.md`.
     ///
     /// `stage` names worktree-relative paths to add to the merge's index before
     /// its tree is written, so that they land *in* the merge commit. Only

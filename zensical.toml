@@ -16,79 +16,80 @@ copyright = """
 Copyright &copy; 2026 Axel H. — MIT licensed
 """
 
-# These are template-authoring docs, not theme templates excluded by default.
-exclude_docs = """
-!/templates/
-"""
-
 # Individual decisions are reached through the ADR index to keep the sidebar compact.
 not_in_nav = """
-/adr/[0-9][0-9][0-9]-*.md
+/architecture/adr/[0-9][0-9][0-9]-*.md
 """
 
 nav = [
   { "Home" = "index.md" },
-  { "Getting Started" = [
-    { "Installation" = "getting-started/installation.md" },
-    { "Quick Start" = "getting-started/quickstart.md" },
-  ] },
-  { "Concepts" = [
-    { "The Git model" = "concepts/git-model.md" },
-    { "Determinism" = "concepts/determinism.md" },
-  ] },
   { "Usage" = [
-    { "new" = "usage/new.md" },
-    { "init" = "usage/init.md" },
-    { "update" = "usage/update.md" },
-    { "switch" = "usage/switch.md" },
-    { "pull" = "usage/pull.md" },
-    { "render" = "usage/render.md" },
-    { "lint" = "usage/lint.md" },
-      { "test" = "usage/test.md" },
-    { "questions" = "usage/questions.md" },
-    { "context" = "usage/context.md" },
-    { "Answers from a file" = "usage/answers.md" },
-    { "status" = "usage/status.md" },
-    { "log" = "usage/log.md" },
-    { "diff" = "usage/diff.md" },
-    { "show" = "usage/show.md" },
-    { "merge" = "usage/merge.md" },
-    { "backport" = "usage/backport.md" },
-    { "fetch" = "usage/fetch.md" },
-    { "cache" = "usage/cache.md" },
-    { "push" = "usage/push.md" },
+    { "Installation" = "usage/installation.md" },
+    { "Quick Start" = "usage/quickstart.md" },
+    { "Daily workflow" = "usage/daily-workflow.md" },
+    { "Configuration" = "usage/configuration.md" },
+    { "Authoring templates" = "usage/templates.md" },
+    { "Local template development" = "usage/local-development.md" },
+    { "Data sources" = "usage/data-sources.md" },
+    { "Reproducible inputs" = "usage/reproducibility.md" },
+    { "Testing templates" = "usage/testing.md" },
     { "Shell completion" = "usage/completion.md" },
     { "AI agent skill" = "usage/skill.md" },
   ] },
-  { "Templates" = [
-    { "Format" = "templates/format.md" },
-    { "Composition" = "templates/composition.md" },
-    { "Questions" = "templates/questions.md" },
-    { "Computed values" = "templates/computed.md" },
-    { "Template context" = "templates/context.md" },
-    { "Local development" = "templates/local-development.md" },
+  { "Commands" = [
+    { "new" = "commands/new.md" },
+    { "init" = "commands/init.md" },
+    { "update" = "commands/update.md" },
+    { "switch" = "commands/switch.md" },
+    { "pull" = "commands/pull.md" },
+    { "render" = "commands/render.md" },
+    { "lint" = "commands/lint.md" },
+    { "test" = "commands/test.md" },
+    { "questions" = "commands/questions.md" },
+    { "context" = "commands/context.md" },
+    { "status" = "commands/status.md" },
+    { "log" = "commands/log.md" },
+    { "diff" = "commands/diff.md" },
+    { "show" = "commands/show.md" },
+    { "merge" = "commands/merge.md" },
+    { "backport" = "commands/backport.md" },
+    { "fetch" = "commands/fetch.md" },
+    { "cache" = "commands/cache.md" },
+    { "push" = "commands/push.md" },
+    { "completion" = "commands/completion.md" },
+    { "man" = "commands/man.md" },
   ] },
-  { "Data sources" = [
-    { "Overview" = "data/index.md" },
-    { "Local data" = "data/local.md" },
-    { "Remote data" = "data/remote.md" },
-    { "Git data" = "data/git.md" },
-    { "Reproducibility" = "data/reproducibility.md" },
-  ] },
-  { "Configuration" = "configuration.md" },
   { "Reference" = [
+    { "Configuration" = "reference/configuration.md" },
+    { "Templates" = [
+      { "Manifest and rendering" = "reference/templates/format.md" },
+      { "Composition" = "reference/templates/composition.md" },
+      { "Questions" = "reference/templates/questions.md" },
+      { "Computed values" = "reference/templates/computed.md" },
+      { "Context" = "reference/templates/context.md" },
+    ] },
+    { "Data sources" = [
+      { "Overview" = "reference/data/index.md" },
+      { "Local data" = "reference/data/local.md" },
+      { "Remote data" = "reference/data/remote.md" },
+      { "Git data" = "reference/data/git.md" },
+    ] },
+    { "Answer files" = "reference/answers.md" },
+    { "Migrations" = "reference/migrations.md" },
+    { "Test cases and snapshots" = "reference/test-cases.md" },
     { "Diagnostic codes" = "reference/diagnostics.md" },
     { "JSON output" = "reference/json.md" },
   ] },
+  { "Architecture" = [
+    { "The Git model" = "architecture/git-model.md" },
+    { "Implementation and evaluation" = "architecture/implementation.md" },
+    { "Determinism" = "architecture/determinism.md" },
+    { "Decisions" = "architecture/adr/README.md" },
+  ] },
   { "Development" = [
-    { "Setup" = "development/setup.md" },
-    { "Choisir integration" = "development/choisir-integration.md" },
     { "Contributing" = "development/contributing.md" },
     { "Roadmap" = "development/roadmap.md" },
     { "Releasing" = "development/releasing.md" },
-  ] },
-  { "About" = [
-    { "Architecture Decisions" = "adr/README.md" },
   ] },
 ]
 
@@ -109,6 +110,7 @@ features = [
   "navigation.instant",
   "navigation.sections",
   "navigation.top",
+  "navigation.tabs",
   "navigation.tracking",
   "search.highlight",
   "search.suggest",
@@ -158,6 +160,9 @@ anchor_linenums = true
 line_spans = "__span"
 pygments_lang_class = true
 [project.markdown_extensions.pymdownx.inlinehilite]
+[project.markdown_extensions.pymdownx.snippets]
+base_path = ["."]
+check_paths = true
 [project.markdown_extensions.pymdownx.superfences]
 # Use the native runtime so diagrams follow theme changes and instant navigation.
 custom_fences = [

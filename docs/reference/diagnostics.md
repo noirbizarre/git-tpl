@@ -34,7 +34,7 @@ Something is wrong with the template itself.
 | `tpl::manifest::missing` | No `template.toml` at the source. |
 | `tpl::manifest::parse` | `template.toml` is not valid TOML, or a key it declares has the wrong type. An unknown key is ignored, not diagnosed, so a misspelled one reads as unset. |
 | `tpl::manifest::name_collision` | A question and a computed value share a name. |
-| `tpl::manifest::invalid_question` | A question declaration is not coherent — see the message. Covers a `default_from` naming no source, one whose expression does not parse, one referencing something that is not a [seed namespace](../templates/questions.md#machine-seeded-defaults), and a `default_when_skipped` with no `when` to skip or no `default` to inject. |
+| `tpl::manifest::invalid_question` | A question declaration is not coherent — see the message. Covers a `default_from` naming no source, one whose expression does not parse, one referencing something that is not a [seed namespace](templates/questions.md#machine-seeded-defaults), and a `default_when_skipped` with no `when` to skip or no `default` to inject. |
 | `tpl::manifest::conflicting_note` | Both `note` and `note_file` are declared. Keep one. |
 | `tpl::manifest::invalid_remote` | A `[remotes]` entry has no name, no URL, or a name Git will not accept. |
 | `tpl::manifest::invalid_extends` | An `[extends]` declaration has no `source`, no `rev`, or an empty `remove` path. |
@@ -47,11 +47,11 @@ Something is wrong with the template itself.
 | `tpl::resolve::minimum_version` | The template requires a newer git-tpl; upgrade to the reported minimum or newer. |
 | `tpl::resolve::dirty_needs_local` | `--dirty` was used on a remote template, which has no working tree. |
 | `tpl::resolve::cache` | Legacy template-cache preparation failure; current persistent storage uses `tpl::cache::*`. |
-| `tpl::extends::unpinned` | An `[extends].rev` resolves to a branch rather than a tag or a commit. See [ADR-034](../adr/034-template-inheritance.md). |
+| `tpl::extends::unpinned` | An `[extends].rev` resolves to a branch rather than a tag or a commit. See [ADR-034](../architecture/adr/034-template-inheritance.md). |
 | `tpl::extends::cycle` | An `[extends]` chain revisits a template it has already resolved. |
 | `tpl::extends::depth` | An `[extends]` chain is deeper than the limit. |
 | `tpl::extends::remove_missing` | `[extends].remove` names a path the parent does not have. |
-| `tpl::extends::untrusted` | A remote `[extends]` ancestor was not authorised. Pass `--trust`, add the template to `[trust]`, or answer the confirmation interactively — unlike `tpl::data::untrusted`, a `git tpl test` case's own `trust` field never grants this; see [ADR-034](../adr/034-template-inheritance.md). |
+| `tpl::extends::untrusted` | A remote `[extends]` ancestor was not authorised. Pass `--trust`, add the template to `[trust]`, or answer the confirmation interactively — unlike `tpl::data::untrusted`, a `git tpl test` case's own `trust` field never grants this; see [ADR-034](../architecture/adr/034-template-inheritance.md). |
 | `tpl::extends::cancelled` | The confirmation for a remote `[extends]` ancestor was cancelled. |
 | `tpl::compose::invalid` | A chosen module list is malformed, contains duplicates within that list or exceeds the limit. |
 | `tpl::compose::untrusted` | A remote child was not authorised before its repository could be cloned. |
@@ -61,7 +61,7 @@ Something is wrong with the template itself.
 
 ## Source cache
 
-See [cache management and offline behavior](../usage/cache.md).
+See [cache management and offline behavior](../commands/cache.md).
 
 | Code | Meaning |
 |---|---|
@@ -77,7 +77,7 @@ See [cache management and offline behavior](../usage/cache.md).
 
 ## Log
 
-[`git tpl log`](../usage/log.md) needs an exact applied source-history boundary.
+[`git tpl log`](../commands/log.md) needs an exact applied source-history boundary.
 
 | Code | Meaning |
 |---|---|
@@ -102,9 +102,9 @@ A missing rendered ref uses `tpl::ops::no_rendered_ref`; invalid endpoint refere
 
 ## Linting
 
-Reported by [`git tpl lint`](../usage/lint.md) as findings rather than raised as errors, so they arrive in the
+Reported by [`git tpl lint`](../commands/lint.md) as findings rather than raised as errors, so they arrive in the
 `diagnostics` array rather than in `error`.
-Only `severity: "error"` fails the command, unless [`--deny`](../usage/lint.md#choosing-what-fails) names a warning
+Only `severity: "error"` fails the command, unless [`--deny`](../commands/lint.md#choosing-what-fails) names a warning
 or the whole severity.
 
 | Code | Severity | Meaning |
@@ -201,7 +201,7 @@ These two are about the flags rather than the template, so they are raised as er
 | `tpl::ops::missing_template_revision` | The previous template commit is unavailable from the resolved source, and the current template has migrations. Restore the commit under a fetchable branch or tag in the template repository so `update` can determine which migrations are new. |
 | `tpl::ops::missing_migration_message_file` | A migration's `message_file` names nothing at the template revision. |
 | `tpl::ops::migration_message_file_not_utf8` | A migration's `message_file` names a binary file. |
-| `tpl::ops::no_rendered_ref` | `refs/tpl/<id>` is absent. In a fresh clone, [restore the original ref](../usage/fetch.md#restoring-an-absent-local-ref) before updating; fetching alone does not adopt it. |
+| `tpl::ops::no_rendered_ref` | `refs/tpl/<id>` is absent. In a fresh clone, [restore the original ref](../commands/fetch.md#restoring-an-absent-local-ref) before updating; fetching alone does not adopt it. |
 | `tpl::ops::no_such_directory` | `init`'s destination does not exist. Create it, or pass `--create` to create it and the repository. |
 | `tpl::ops::no_such_path` | The path is not in the rendering. |
 | `tpl::ops::once_missing` | A captured path is absent from its rendered tree. Restore intact rendered history or fetch a valid ref before updating. |
@@ -211,14 +211,14 @@ These two are about the flags rather than the template, so they are raised as er
 
 ## Backport
 
-Raised by [`git tpl backport`](../usage/backport.md).
+Raised by [`git tpl backport`](../commands/backport.md).
 Every one of these is a refusal, never a wrong patch, and every one names editing the template by hand as the
 fallback — which is the status quo, so a refusal never leaves you worse off than not having run the command.
-The reasoning is [ADR-020](../adr/020-backport-is-a-patch.md).
+The reasoning is [ADR-020](../architecture/adr/020-backport-is-a-patch.md).
 
 | Code | Meaning |
 |---|---|
-| `tpl::backport::substituted_region` | A change lands on a line the template renders rather than copies, and its provenance is not exact enough to reverse — or the reversal was declined. The expected refusal. See [Changing a line that holds a placeholder](../usage/backport.md#changing-a-line-that-holds-a-placeholder). |
+| `tpl::backport::substituted_region` | A change lands on a line the template renders rather than copies, and its provenance is not exact enough to reverse — or the reversal was declined. The expected refusal. See [Changing a line that holds a placeholder](../commands/backport.md#changing-a-line-that-holds-a-placeholder). |
 | `tpl::backport::round_trip` | The patched template source did not render back to your file, so sending it would change what the template produces for everyone. |
 | `tpl::backport::binary` | A changed file is binary, and a text patch cannot carry it. |
 | `tpl::backport::stale_rendering` | The recorded answers no longer reproduce `refs/tpl/<id>`, so every line of the patch would be measured against the wrong file. Run `update` first. |
@@ -231,15 +231,15 @@ The reasoning is [ADR-020](../adr/020-backport-is-a-patch.md).
 | `tpl::backport::shared_source` | A source edit would alter an unselected instance. Select its corresponding change too. |
 | `tpl::backport::symlink` | A changed path is a symlink on one side. Edit the link in the owning template directly or exclude it. |
 | `tpl::backport::output_write` | Output could not be published. Check permissions and use a new `--output-dir`. |
-| `tpl::backport::hunk_refused` | One of the hunks selected with `-p` or `--hunk` cannot be backported. The refusal underneath keeps its own code and its own advice; this names the hunk. Run again and leave that hunk out. See [Choosing hunks](../usage/backport.md#choosing-hunks). |
+| `tpl::backport::hunk_refused` | One of the hunks selected with `-p` or `--hunk` cannot be backported. The refusal underneath keeps its own code and its own advice; this names the hunk. Run again and leave that hunk out. See [Choosing hunks](../commands/backport.md#choosing-hunks). |
 | `tpl::backport::cancelled` | The hunk picker was cancelled. No patch was produced and nothing was written. |
 | `tpl::backport::not_interactive` | `-p` was asked for under `--json`, in a pipe, or with `tpl.interactive false` — where the hunks cannot be shown. Use `--list-hunks` and `--hunk` to choose hunks without a prompt, or limit the backport with pathspecs or `--exclude`. |
-| `tpl::backport::unknown_hunk` | A `--hunk` is malformed, or names no hunk of the current change — usually because the file changed since `--list-hunks`. List the hunks again. See [Naming hunks in advance](../usage/backport.md#naming-hunks-in-advance). |
+| `tpl::backport::unknown_hunk` | A `--hunk` is malformed, or names no hunk of the current change — usually because the file changed since `--list-hunks`. List the hunks again. See [Naming hunks in advance](../commands/backport.md#naming-hunks-in-advance). |
 
 ## Migrations
 
 Raised while `update` discovers or applies a migration file under `migrations/`.
-The reasoning is [ADR-024](../adr/024-template-migrations.md).
+The reasoning is [ADR-024](../architecture/adr/024-template-migrations.md).
 
 | Code | Meaning |
 |---|---|
@@ -252,7 +252,7 @@ The reasoning is [ADR-024](../adr/024-template-migrations.md).
 
 ## Template tests
 
-Raised by [`git tpl test`](../usage/test.md) when the *run* cannot proceed.
+Raised by [`git tpl test`](../commands/test.md) when the *run* cannot proceed.
 A case that simply fails its expectations is not one of these: it arrives in the report's `cases[].failures`
 array, and the command exits `1`.
 

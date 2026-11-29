@@ -20,7 +20,7 @@ fn a_new_template_has_a_minimal_valid_schema_associated_manifest() {
     let text = fs::read_to_string(directory.join("template.toml")).unwrap();
     assert_eq!(
         text,
-        "#:schema https://noirbizarre.github.io/git-tpl/schema/template.schema.json\n\nname = \"my-template\"\n"
+        "#:schema https://noirbizarre.github.io/git-tpl/template.schema.json\n\nname = \"my-template\"\n"
     );
     let manifest = tpl::Manifest::parse(&text, "template.toml").unwrap();
     assert_eq!(manifest.name, "my-template");

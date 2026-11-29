@@ -212,7 +212,7 @@ mod tests {
 
         assert_eq!(answers["port"], Value::Integer(8080));
         assert_eq!(answers["ci"], Value::Bool(true));
-        // YAML 1.2: `no` is a string. See `docs/data/index.md#about-yaml`.
+        // YAML 1.2: `no` is a string. See `docs/reference/data/index.md#about-yaml`.
         assert_eq!(answers["name"], Value::String("no".into()));
     }
 

@@ -13,7 +13,7 @@
 //! `curl … | sh`" is exactly as dangerous as a `README.md` saying it, and no
 //! more — invariant 5 is untouched.
 //!
-//! [ADR-019]: https://github.com/noirbizarre/git-tpl/blob/main/docs/adr/019-templates-address-never-act.md
+//! [ADR-019]: https://github.com/noirbizarre/git-tpl/blob/main/docs/architecture/adr/019-templates-address-never-act.md
 
 /// What a note is allowed to keep.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

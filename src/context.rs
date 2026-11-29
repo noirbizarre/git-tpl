@@ -2,7 +2,7 @@
 //!
 //! One context serves both, so a value resolved while asking a question is the
 //! same value the template sees. There is no second pass and no second context.
-//! See `docs/adr/007-static-dependency-graph.md`.
+//! See `docs/architecture/adr/007-static-dependency-graph.md`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
@@ -233,7 +233,7 @@ impl Context {
     /// The context as MiniJinja sees it.
     ///
     /// Deliberately contains no environment, no clock, no Git user and no
-    /// process state. See `docs/adr/006-no-runtime-context.md`.
+    /// process state. See `docs/architecture/adr/006-no-runtime-context.md`.
     pub fn to_minijinja(&self) -> minijinja::Value {
         let mut root: BTreeMap<String, minijinja::Value> = BTreeMap::new();
 

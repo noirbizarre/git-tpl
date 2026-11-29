@@ -6,7 +6,7 @@
 //! answering six questions and then being told the seventh is unresolvable is
 //! the worst possible moment to find out.
 //!
-//! See `docs/adr/007-static-dependency-graph.md`.
+//! See `docs/architecture/adr/007-static-dependency-graph.md`.
 
 use std::collections::{BTreeMap, BTreeSet};
 

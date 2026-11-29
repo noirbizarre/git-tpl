@@ -1124,14 +1124,14 @@ pub fn environment_with(
     // context — reading a file, making a request, running a command — is not
     // available to templates, and will not be. There is no plugin point.
     // Selected syntactic sugar is admitted by review, not through a plugin API.
-    // See docs/adr/058-reviewed-template-conveniences.md and docs/concepts/determinism.md#security.
+    // See docs/architecture/adr/058-reviewed-template-conveniences.md and docs/architecture/determinism.md#security.
     env.add_filter("slugify", slugify_filter);
     env.add_filter("yesno", yesno_filter);
 
     // A loader, not an extension point. It resolves a name to bytes already
     // committed at the pinned template revision — it executes nothing and
     // reaches nothing outside the tree, so invariant 5 is untouched.
-    // See docs/adr/012-template-loader.md.
+    // See docs/architecture/adr/012-template-loader.md.
     //
     // Lazy rather than `add_template_owned` in a loop: `environment()` is
     // rebuilt for every rendered file *and* every path segment, so eager

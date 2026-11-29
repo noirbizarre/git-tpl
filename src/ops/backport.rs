@@ -197,7 +197,7 @@ pub enum BackportError {
              answers produce and every line of a backport would be measured against the \
              wrong file. Run `git tpl update` first."
         ),
-        url("https://noirbizarre.github.io/git-tpl/usage/backport/")
+        url("https://noirbizarre.github.io/git-tpl/commands/backport/")
     )]
     StaleRendering {
         /// The ref that disagreed.

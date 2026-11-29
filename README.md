@@ -49,7 +49,7 @@ brew install noirbizarre/tap/git-tpl   # or: cargo install git-tpl
 ```
 
 Also on the AUR, from a release archive, and via mise —
-[Installation](https://noirbizarre.github.io/git-tpl/getting-started/installation/) has
+[Installation](https://noirbizarre.github.io/git-tpl/usage/installation/) has
 all of them. Homebrew and AUR packages install the man page and completions;
 release archives contain them for manual installation.
 `cargo install` and `cargo binstall` place only the binary, so `git tpl --help`
@@ -69,7 +69,7 @@ steps:
   - run: git tpl --version
 ```
 
-See [Installation](https://noirbizarre.github.io/git-tpl/getting-started/installation/#in-github-actions)
+See [Installation](https://noirbizarre.github.io/git-tpl/usage/installation/#in-github-actions)
 for supported runners and version pinning.
 
 ## Use
@@ -180,17 +180,18 @@ Templates cannot execute code — no hooks, no scripts, no embedded interpreter.
 **[Browse templates on GitHub](https://github.com/search?q=topic%3Agit-tpl+topic%3Atemplate&type=repositories)**
 — repositories tagged with both `git-tpl` and `template`.
 Add both topics to reusable template repositories you publish on GitHub;
-see [Publishing](https://noirbizarre.github.io/git-tpl/templates/format/#publishing) for UI and CLI instructions.
+see [Publishing](https://noirbizarre.github.io/git-tpl/usage/templates/#publishing) for instructions.
 Topics are a discovery convention, not a registry or runtime lookup: `git tpl init` still takes a Git URL.
 
 ## Documentation
 
 **[noirbizarre.github.io/git-tpl](https://noirbizarre.github.io/git-tpl/)**
 
-- [The Git model](https://noirbizarre.github.io/git-tpl/concepts/git-model/) — start here
-- [Quick start](https://noirbizarre.github.io/git-tpl/getting-started/quickstart/)
-- [Template format](https://noirbizarre.github.io/git-tpl/templates/format/)
-- [Architecture decisions](https://noirbizarre.github.io/git-tpl/adr/)
+- [Quick start](https://noirbizarre.github.io/git-tpl/usage/quickstart/)
+- [Daily workflow](https://noirbizarre.github.io/git-tpl/usage/daily-workflow/)
+- [Template format](https://noirbizarre.github.io/git-tpl/reference/templates/format/)
+- [The Git model](https://noirbizarre.github.io/git-tpl/architecture/git-model/)
+- [Architecture decisions](https://noirbizarre.github.io/git-tpl/architecture/adr/)
 
 ## Status
 

@@ -8,7 +8,7 @@ Template test context assertions report `contextMissing`, `contextUnexpected`, `
 Path failures include `path` and `actualPresent`; missing values omit `actual` rather than encoding absence as null.
 Equality failures include typed `expected` and, when present, typed `actual`, preserving null recursively.
 Presence-only missing failures omit `expected`; expression failures include `expression`, `expected: true` and `actual`.
-See [context assertions](../usage/test.md#context-assertions).
+See [context assertions](test-cases.md#context-assertions).
 
 Render `files` entries retain `executable` (boolean) and add `mode`, an octal string:
 `"100644"`, `"100755"` or `"120000"`.
@@ -40,7 +40,7 @@ Six flags are accepted by every command, before or after the subcommand:
 | `--cache-dir <PATH>` | platform cache | Override the source-object cache directory; the path must be absolute. |
 
 `--cache-dir` takes precedence over `GIT_TPL_CACHE_DIR`, which takes precedence over the platform default.
-See [cache location and offline policy](../usage/cache.md) for the full rules.
+See [cache location and offline policy](../commands/cache.md) for the full rules.
 
 A warning is deliberately louder than the rest: neither `--quiet` nor `--json` suppresses one, because a warning
 names something the caller is getting wrong right now.
@@ -89,7 +89,7 @@ Every payload carries `"ok": true`, so a caller can check one field without firs
 
 `path` is relative to the invocation directory; `name` is that directory's basename.
 An existing destination fails with `tpl::ops::manifest_exists` without overwriting it.
-See [`git tpl new`](../usage/new.md).
+See [`git tpl new`](../commands/new.md).
 
 ### `cache`
 
@@ -127,7 +127,7 @@ declared data sources.
 A path that could never have been rendered is not reported, however it is ignored.
 It is a report, not an error: the render succeeded, and a caller comparing the file list against its expectations
 needs to know why one is absent.
-See [the authoring loop](../usage/render.md#the-authoring-loop).
+See [the authoring loop](../usage/templates.md#preview-and-test).
 
 ### `log`
 
@@ -144,7 +144,7 @@ See [the authoring loop](../usage/render.md#the-authoring-loop).
                 "conventional": { "type": "feat", "scope": "ci", "breaking": false } }] }
 ```
 
-[`log`](../usage/log.md) uses `mode: "applied"` without an argument,
+[`log`](../commands/log.md) uses `mode: "applied"` without an argument,
 `mode: "history"` for a single explicit revision, and `mode: "range"` for two-dot syntax.
 The example above represents `git tpl log ..main`.
 `target` is the included endpoint; `exclude` is the excluded endpoint in range mode, otherwise `null`.
@@ -180,7 +180,7 @@ Breaking-change footers in the body are not parsed.
 ```
 
 `ok` is about the command, not the template: warnings do not fail it unless
-[`--deny`](../usage/lint.md#choosing-what-fails) says so.
+[`--deny`](../commands/lint.md#choosing-what-fails) says so.
 Check the exit code, or `errors` and `denied` together.
 
 `severity` is the rule's, `denied` is this run's policy.
@@ -221,10 +221,10 @@ Questions come in **resolution order**, which is the order they must be answered
 references an earlier answer.
 
 `defaultIsExpression` distinguishes `"{{ crate }}"` from a literal.
-`defaultFrom` is the [machine-seeded default](../templates/questions.md#machine-seeded-defaults), which pre-fills
+`defaultFrom` is the [machine-seeded default](templates/questions.md#machine-seeded-defaults), which pre-fills
 a prompt and is never the answer.
 `defaultWhenSkipped` mirrors the manifest's
-[`default_when_skipped`](../templates/questions.md#keeping-a-default-when-skipped): when true, `default` reaches
+[`default_when_skipped`](templates/questions.md#keeping-a-default-when-skipped): when true, `default` reaches
 the context even while the question is skipped, though it is still never the answer.
 
 Three keys appear only when the question declares them: `choices`, an array of `{ value, label, help }`;
@@ -246,11 +246,11 @@ Static sources use TOML/JSON/YAML format and checksum validation and their decla
 
 `flat` is what a template body sees: answers, computed values and `gatedDefaults` merged into one table.
 `gatedDefaults` holds the values injected for skipped
-[`default_when_skipped`](../templates/questions.md#keeping-a-default-when-skipped) questions — kept apart from
+[`default_when_skipped`](templates/questions.md#keeping-a-default-when-skipped) questions — kept apart from
 `answers` because they are not answers.
 `data` and `template` are not in `flat` — they are siblings of it here, and namespaces of their own in a template.
 
-`extends` is documented in [context](../usage/context.md#extends-json-only): the `[extends]` chain, and which
+`extends` is documented in [context](../commands/context.md#extends-json-only): the `[extends]` chain, and which
 layer of it declared each inherited question or data source — `[]`/`{}` for a template with no chain.
 
 With `--eval`:
@@ -261,7 +261,7 @@ With `--eval`:
 
 ### `status`
 
-Documented in [status](../usage/status.md).
+Documented in [status](../commands/status.md).
 `--json` is the only spelling: the `--format json` it replaced was removed in 0.7.
 
 ### `diff`
@@ -385,7 +385,7 @@ without adding a rendered-ref commit.
 produces a commit, so the same one is never discovered again on a later `update`.
 An `update --dry-run` that crosses such a migration reports `wouldUpdate` with its `migrations` and potentially
 empty `changes`, even when the rendered tree is identical.
-See [ADR-024](../adr/024-template-migrations.md).
+See [ADR-024](../architecture/adr/024-template-migrations.md).
 
 `migrations` lists every migration newly discovered by this update, in application order; empty on almost every
 update.
@@ -395,20 +395,20 @@ sequences yourself before printing it.
 
 `movedCommit` is the intermediate, content-identical rename commit's id, or `null` when none was needed — which is
 most of the time, including most updates that do carry a migration.
-See [Migrations](../usage/update.md#migrations).
+See [Migrations](migrations.md).
 
 `startedNewHistory` is `true` when there was no `refs/tpl/<id>` to descend from, so the new commit is an orphan
 sharing no ancestry with anything the branch has merged.
 Two causes, both legitimate: the configuration's `source` or `id` was edited, or the project was cloned without
 `refs/tpl/*` and never restored its local rendered ref.
 A `git tpl merge` from here has no merge base and can conflict on every file.
-Before updating a fresh clone, [restore the original ref](../usage/fetch.md#restoring-an-absent-local-ref).
+Before updating a fresh clone, [restore the original ref](../commands/fetch.md#restoring-an-absent-local-ref).
 Fetching alone does not adopt it or reconcile an orphan that has already been created; preserve both histories.
 
 `previousRevision` is `null` on the first rendering.
 When present, its `reference` and `commit` are independently `null` if the recorded provenance the previous
 rendering left could not supply one — an older trailer format, or a hand-edited commit on the ref.
-`pushed` names the remote when [`tpl.autoPush`](../usage/push.md) pushed automatically, `null` otherwise — the
+`pushed` names the remote when [`tpl.autoPush`](../commands/push.md) pushed automatically, `null` otherwise — the
 push still happens under `--json`, only its prose is silenced.
 
 With `--dry-run`, `result` is `upToDate` or `wouldUpdate`, and the payload has its own shape:
@@ -562,9 +562,9 @@ Files the template never produced are not listed: they are out of scope rather t
 `rendered` and `project` forms, the `patched` source line, and the `expressions` it kept.
 It is empty unless `--unsubstitute` was passed, since under `--json` there is nobody to confirm a reversal with.
 Worth branching on: a reversed substitution changes what the template produces for every project, and is the one
-part of a patch that should not be merged unread ([ADR-022](../adr/022-backport-unsubstitutes.md)).
+part of a patch that should not be merged unread ([ADR-022](../architecture/adr/022-backport-unsubstitutes.md)).
 
-`applyCommand` is the `git am` invocation git-tpl declines to run ([ADR-020](../adr/020-backport-is-a-patch.md)),
+`applyCommand` is the `git am` invocation git-tpl declines to run ([ADR-020](../architecture/adr/020-backport-is-a-patch.md)),
 built from the actual owning source and the particular output artifact when one was requested.
 When the template is a URL it contains the literal `<your-template-clone>`, because there is no local clone to
 name.
@@ -575,7 +575,7 @@ Choose hunks without a prompt with `--list-hunks` and `--hunk` instead, or limit
 `--exclude`.
 
 With `--list-hunks`, `result` is `plan`, `patch` is `""`, `files` is empty, and the payload gains a `plan` array
-([ADR-037](../adr/037-non-interactive-hunk-selection.md)):
+([ADR-037](../architecture/adr/037-non-interactive-hunk-selection.md)):
 
 ```json
 { "ok": true, "result": "plan", "patch": "", "files": [],
@@ -639,7 +639,7 @@ this project has.
 
 ### `test`
 
-Documented with the command, at [`git tpl test`](../usage/test.md).
+See [`git tpl test`](../commands/test.md) and the [case reference](test-cases.md).
 The payload carries `summary` and a `cases` array, each with its `failures`.
 Under `test --write`, selected non-snapshot cases report `snapshot: "skipped"` without rendering or checking assertions.
 Their failure-free outcomes have `passed: true` and count toward `summary.total` and `summary.passed`.

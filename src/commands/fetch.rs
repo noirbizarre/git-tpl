@@ -95,7 +95,7 @@ pub fn run(args: RemoteArgs, global: &GlobalArgs) -> Result<u8, OpError> {
             // remote copy is a decision, and adopting someone else's rendering
             // silently would be a surprising thing for a fetch to do.
             ctx.out.say(child("Review its provenance and ancestry before conditionally fast-forwarding the local rendered ref."));
-            ctx.out.say(child("See https://noirbizarre.github.io/git-tpl/usage/fetch/#fast-forwarding-an-existing-local-ref"));
+            ctx.out.say(child("See https://noirbizarre.github.io/git-tpl/commands/fetch/#fast-forwarding-an-existing-local-ref"));
             "behind"
         }
         Some(relation) => {

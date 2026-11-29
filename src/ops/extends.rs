@@ -1,6 +1,6 @@
 //! Merging an `[extends]` chain's manifests into one effective manifest.
 //!
-//! See `docs/adr/034-template-inheritance.md`. Fetching each ancestor and
+//! See `docs/architecture/adr/034-template-inheritance.md`. Fetching each ancestor and
 //! walking the chain lives in `resolve.rs`, alongside `Resolved` and
 //! `Ancestor`, which this module has no need to know about; this module is
 //! the pure, Git-independent half — pinning, cycle/depth limits as data, and
@@ -37,7 +37,7 @@ pub enum ExtendsError {
         code(tpl::extends::unpinned),
         help(
             "a parent must be pinned to a tag or a commit SHA, never a branch \
-             — see docs/adr/034-template-inheritance.md"
+             — see docs/architecture/adr/034-template-inheritance.md"
         )
     )]
     Unpinned {
@@ -76,7 +76,7 @@ pub enum ExtendsError {
         code(tpl::extends::remove_missing),
         help(
             "`remove` paths are relative to the parent's own repository root, \
-             including its `root` prefix — see docs/adr/034-template-inheritance.md"
+             including its `root` prefix — see docs/architecture/adr/034-template-inheritance.md"
         )
     )]
     RemoveMissing {

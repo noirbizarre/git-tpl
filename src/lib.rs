@@ -5,7 +5,7 @@
 //! with a normal `git merge`. git-tpl produces the desired rendered Git state
 //! and nothing else — Git owns merging, conflicts, remotes and history.
 //!
-//! See `docs/adr/001-rendered-ref-model.md` for the reasoning.
+//! See `docs/architecture/adr/001-rendered-ref-model.md` for the reasoning.
 //!
 //! # Layering
 //!
@@ -46,6 +46,8 @@ pub mod refs;
 pub mod remote;
 pub mod render;
 mod revision;
+#[cfg(test)]
+mod schema;
 pub mod seed;
 pub mod suggest;
 pub mod template;

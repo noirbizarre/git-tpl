@@ -58,7 +58,7 @@ It runs two halves in order:
    The agent updates the template ref, shows you the list of incoming changes — grouped by purpose, with migration
    notes and conflicts called out — and merges only once you agree.
 2. **Push.**
-   The agent lists your local changes as hunks ([`backport --list-hunks`](backport.md#naming-hunks-in-advance)),
+   The agent lists your local changes as hunks ([`backport --list-hunks`](../commands/backport.md#naming-hunks-in-advance)),
    groups them into atomic changes, and asks which to send with a multiple-choice prompt.
    Each chosen change becomes its own patch.
 

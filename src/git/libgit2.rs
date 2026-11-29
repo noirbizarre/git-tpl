@@ -2,7 +2,7 @@
 //!
 //! **This is the only file permitted to name `git2`.** The
 //! `git-backend-isolation` prek hook fails the commit if `git2::` appears
-//! anywhere else under `src/`. See `docs/adr/011-git-backend-isolation.md`.
+//! anywhere else under `src/`. See `docs/architecture/adr/011-git-backend-isolation.md`.
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap};

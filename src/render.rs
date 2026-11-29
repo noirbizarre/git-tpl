@@ -5,7 +5,7 @@
 //! rather than a promise: there is no code path here that opens a file for
 //! writing in the project.
 //!
-//! Rendering is deterministic — see `docs/concepts/determinism.md` for the
+//! Rendering is deterministic — see `docs/architecture/determinism.md` for the
 //! full list of hazards and how each is handled.
 
 use std::{collections::BTreeMap, sync::Arc};

@@ -1043,7 +1043,7 @@ fn the_text_report_marks_a_denied_warning() {
 
 // --- migrations --------------------------------------------------------
 //
-// See `docs/adr/024-template-migrations.md`. What `lint` can check about a
+// See `docs/architecture/adr/024-template-migrations.md`. What `lint` can check about a
 // migration file is only its shape — it has no project, and so no previous
 // rendered tree to validate a move's `from`/`to` against.
 

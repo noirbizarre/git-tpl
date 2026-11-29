@@ -1,4 +1,4 @@
-# `git tpl completion`
+# Shell completion and help
 
 Print a shell completion script.
 
@@ -97,5 +97,5 @@ git tpl help update
 
 `git-tpl --help` also displays built-in help directly.
 Help uses the CLI's colours and honours `NO_COLOR`, `FORCE_COLOR`, and `--color`;
-see [colour precedence](../configuration.md#the-environment).
+see [colour precedence](../reference/configuration.md#the-environment).
 Place global options before the `help` command, for example `git tpl --color always help update`.

@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/images/logo.svg" alt="git-tpl"></h1>
+<h1 align="center"><img src="images/logo.svg" alt="git-tpl"></h1>
 
 **Git-native project templates.**
 
@@ -45,7 +45,7 @@ cd my-project
 git tpl init https://github.com/noirbizarre/rust-library-template
 ```
 
-Homebrew is one of five ways in — see [Installation](getting-started/installation.md).
+Homebrew is one of five ways in — see [Installation](usage/installation.md).
 Homebrew and AUR packages install the man page and completions; release archives contain them for manual installation.
 `cargo install git-tpl` and `cargo binstall git-tpl` place only the binary, as does mise's cargo backend.
 With these binary-only installations, `git tpl --help` reports *No manual entry for git-tpl*
@@ -53,7 +53,7 @@ until you generate and install the man page.
 Use `git tpl help` or `git tpl help <command>` for built-in help without man pages.
 
 That works on an empty repository and on a project that already has files — see
-[adopting an existing project](usage/init.md#an-existing-project).
+[adopting an existing project](commands/init.md#an-existing-project).
 
 Later, when the template moves on:
 
@@ -76,11 +76,11 @@ You decide when to merge, and merging is an ordinary Git operation you can abort
 
 ## Read next
 
-* [Installation](getting-started/installation.md) — get the binary onto your `PATH`
-* [Quick Start](getting-started/quickstart.md) — a template and a project in five minutes
-* [The Git model](concepts/git-model.md) — **start here to understand the tool**
-* [Template format](templates/format.md) — `template.toml`, questions, rendering
-* [Architecture decisions](adr/README.md) — why it is built this way
+* [Usage](usage/quickstart.md) — start here, then follow the [daily workflow](usage/daily-workflow.md)
+* [Commands](commands/init.md) — invocation, options, and effects of individual commands
+* [Reference](reference/configuration.md) — configuration, template formats, data sources, and output contracts
+* [Architecture](architecture/git-model.md) — the model, implementation, and [ADRs](architecture/adr/README.md)
+* [Development](development/contributing.md) — setup and contribution guidelines
 
 ## What git-tpl deliberately is not
 
@@ -94,7 +94,7 @@ Templates cannot execute code.
 There are no hooks, no post-generation scripts, no embedded Python, no shell.
 Dynamic behaviour is [MiniJinja](https://docs.rs/minijinja) expressions over a controlled context, and nothing
 else.
-See [Security](concepts/determinism.md#security).
+See [Security](architecture/determinism.md#security).
 
 Compatibility with Copier or Cruft is not a goal.
 They are useful references when weighing a design decision, and that is all.

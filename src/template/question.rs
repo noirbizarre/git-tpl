@@ -212,7 +212,7 @@ pub struct Question {
     /// reaches the tree only by way of an answer a human accepted, which is
     /// then recorded like any other answer — so the project stays reproducible
     /// for someone whose directory or remote differs (ADR-006, ADR-018,
-    /// `docs/concepts/determinism.md`).
+    /// `docs/architecture/determinism.md`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_from: Option<String>,
 

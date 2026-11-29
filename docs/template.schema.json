@@ -1,0 +1,1096 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "git-tpl template manifest",
+  "description": "The template.toml authoring contract. Expressions, repository state and cross-value semantics are checked by git-tpl.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "description": "The template's name.",
+      "type": "string"
+    },
+    "minimum_version": {
+      "description": "The oldest engine that can interpret this layer, checked before evaluation.",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/SemVer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "description": {
+      "description": "One line, shown when prompting.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "root": {
+      "description": "The subdirectory that gets rendered.",
+      "type": "string",
+      "default": "template"
+    },
+    "strict": {
+      "description": "Fail on an undeclared name in a rendered file, rather than rendering it\nto an empty string.\n\nMiniJinja is lenient by default, which means `{{ typo }}` produces\nnothing and the command succeeds — leaving a `Cargo.toml` with\n`name = \"\"` that parses, or a workflow with `runs-on: ` that is valid\nYAML. A manifest expression with the same typo is a hard error before\nthe first prompt; a file body was not, and the asymmetry is not\ndefensible once noticed.\n\nOpt-in for now: `git tpl lint` reports the same names as warnings, so\nthat the default flipping in a later release is a change template\nauthors have already been told about. See ADR-014.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "data": {
+      "description": "Declared data sources, by name.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/DataSourceDecl"
+      }
+    },
+    "questions": {
+      "description": "The questions, in declaration order.\n\nOrder is preserved because it breaks ties in the dependency sort — two\nquestions that do not depend on each other are asked in the order they\nwere written, which is the only ordering a template author controls.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/Question"
+      },
+      "default": {}
+    },
+    "computed": {
+      "description": "Computed values, by name. Each is an expression or a literal value.\n\nA `Value` rather than a `String` so that a constant shared between files\n— `line_length = 100` — is written as itself. The same rule as a\nquestion's `default`, and for the same reason: forcing `\"{{ 100 }}\"`\nreads as a workaround because it is one. See [`computed_expression`].\n\n`IndexMap`, not `BTreeMap`: declaration order breaks ties in the\ndependency sort.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/Value"
+      }
+    },
+    "note": {
+      "description": "A note shown to the user once, after `init`. May be an expression.\n\nThe one thing a template could not previously do: say anything at all.\nA template that renders a `scripts/bootstrap.sh` had no way to mention\nit, which is most of what motivated the post-render tasks declined in\nADR-019.\n\nA literal, and so bounded by what fits comfortably in a TOML string.\n[`Self::note_file`] is the choice for anything longer.\n\nNot named `message`: `message` is already a *question's* key, the one\nthat explains its `pattern`. TOML being what it is, a top-level\n`message =` written after any table would silently become that\nquestion's, which is a mistake nothing could diagnose.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "note_file": {
+      "description": "A path in the *template repository* whose content is shown after `init`.\n\nRepository-root-relative, like a partial and unlike a rendered file —\nthe note is read from the template, never written into the project. A\nnote is guidance, and a template that wants a durable file renders one\nand says so in the note.\n\nRendered if and only if the path ends in `.jinja`, which is the same\nrule the renderer applies to files. The path itself may be an\nexpression, so a template can choose its note by the answers.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "remotes": {
+      "allOf": [
+        {
+          "description": "Git remotes to add on `init`, by name. URLs may be expressions.\n\nNot to be confused with a `remote` *data source*, which is an HTTP URL\nthe loader reads. These are Git remotes, added through `GitBackend` —\nnever fetched and never pushed.\n\nAn `IndexMap`, so the order they are added and reported in is the order\nthey were written: the only ordering a template author controls, and one\na `BTreeMap` would silently replace with alphabetical.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        {
+          "propertyNames": {
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[/ \\t]"
+            }
+          },
+          "additionalProperties": {
+            "pattern": "\\S"
+          }
+        }
+      ]
+    },
+    "extends": {
+      "description": "A parent template this one extends. See ADR-034.\n\n`minimum_version` is checked independently for every layer.\n`name`, `description`, `root`, `strict`, `note` and `note_file` are\nnever inherited — each layer's own manifest is authoritative for them.\n`questions`, `computed`, `data` and `remotes` merge with the parent's,\nby name; an entry a child redeclares replaces the parent's entirely.",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/ExtendsDecl"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "compose": {
+      "description": "Pinned sibling templates to render below this project's root.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/ComposeDecl"
+      }
+    },
+    "files": {
+      "description": "Policies keyed by final output path expressions, independent of the source root.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/FileDecl"
+      }
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "definitions": {
+    "SemVer": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+    },
+    "DataSourceDecl": {
+      "description": "A declared data source.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "description": "Where the data comes from. May be an expression.",
+          "type": "string"
+        },
+        "kind": {
+          "allOf": [
+            {
+              "description": "`template`, `local`, `remote` or `git`. Inferred from `source` when absent.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            {
+              "enum": [
+                "template",
+                "local",
+                "remote",
+                "git"
+              ]
+            }
+          ]
+        },
+        "ref": {
+          "description": "The reference a `git` source is read at — branch, tag or SHA. May be an\nexpression.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "description": "The path inside a `git` source's repository. May be an expression.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "format": {
+          "allOf": [
+            {
+              "description": "`toml`, `json`, `yaml` or `yml`. Inferred from the extension when absent.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            {
+              "enum": [
+                "toml",
+                "json",
+                "yaml",
+                "yml"
+              ]
+            }
+          ]
+        },
+        "sha256": {
+          "allOf": [
+            {
+              "description": "The expected sha256 of the raw bytes, as 64 hexadecimal characters.\nUppercase hex and surrounding whitespace are accepted and normalized.\n\nA mismatch is an error, never a warning: the point of a pin is that the\nrender stops rather than producing a plausible tree from content the\ntemplate did not vouch for. Chiefly for remote sources, but accepted on\nany kind — a rule that applied to only one kind would cost more to\nexplain than the check costs to run.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            {
+              "pattern": "^\\s*[0-9a-fA-F]{64}\\s*$"
+            }
+          ]
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "dependencies": {
+        "ref": [
+          "path"
+        ],
+        "path": [
+          "ref"
+        ]
+      },
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "ref"
+                ]
+              },
+              {
+                "required": [
+                  "path"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "git"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Question": {
+      "description": "A single question.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "description": "What kind of answer it wants.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/QuestionKind"
+            }
+          ]
+        },
+        "min": {
+          "description": "Inclusive lower numeric bound.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/NumericBound"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "max": {
+          "description": "Inclusive upper numeric bound.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/NumericBound"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "min_length": {
+          "description": "Minimum Unicode scalar count for a string.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "max_length": {
+          "allOf": [
+            {
+              "description": "Maximum Unicode scalar count for a string.",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint",
+              "minimum": 0
+            },
+            {
+              "minimum": 1
+            }
+          ]
+        },
+        "min_items": {
+          "description": "Minimum number of free-form list entries.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "max_items": {
+          "description": "Maximum number of free-form list entries.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "item_min_length": {
+          "description": "Minimum Unicode scalar count of each list entry.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "item_max_length": {
+          "description": "Maximum Unicode scalar count of each list entry.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "prompt": {
+          "description": "Shown to the user. Defaults to the question's name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "help": {
+          "description": "An explanation shown beside the question, above text entry when present.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "default": {
+          "description": "The pre-filled value. May be an expression.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Value"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "when": {
+          "description": "Ask only if this expression is truthy.\n\nA question whose condition is false is not asked and has **no value** —\nit is absent from the context, not null. That distinction is what lets a\ntemplate tell \"not applicable\" from \"declined\": `cli is defined` answers\nthe first, `cli` the second.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "default_when_skipped": {
+          "description": "Inject `default` into the context even when `when` is false.\n\nThe question is still not asked, and still not recorded as an answer —\nonly what a file body sees when it reads the name bare changes. An\nauthor who sets this has decided that, for this one question, \"absent\"\nand \"the default\" never need to differ at the call sites that read it\n(issue #117). `{{ name is defined }}` becomes true either way, which is\nexactly the trade-off: the \"not applicable vs. declined\" distinction\n`when` alone gives up for this question. See ADR-025.",
+          "type": "boolean",
+          "default": false
+        },
+        "choices": {
+          "allOf": [
+            {
+              "description": "The choices, for `choice` and `multi_choice`.\n\nA choice is a bare string, or a table carrying a `label` and `help`\nbeside its `value`. Both `choice` and `multi_choice` take either these\nor `choices_from`; the two axes are independent.",
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "$ref": "#/definitions/Choice"
+              }
+            },
+            {
+              "minItems": 1
+            }
+          ]
+        },
+        "choices_from": {
+          "description": "A dotted path into the context yielding the choices.\n\nA structured reference rather than a string the template author has to\nserialise data into.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "legacy": {
+          "description": "Historical saved choice values mapped directly to current values.\nPresence is retained so an empty declaration on another kind is still rejected.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "min_choices": {
+          "description": "Inclusive minimum number of selections for a `multi_choice` question.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "max_choices": {
+          "description": "Inclusive maximum number of selections for a `multi_choice` question.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "fuzzy": {
+          "description": "Use fuzzy rather than substring search in an interactive choice prompt.\nThis is presentation only; filtering never changes the offered values.",
+          "type": "boolean"
+        },
+        "default_from": {
+          "allOf": [
+            {
+              "description": "Where the *prompt default* comes from.\n\nEither the `git:<key>` shorthand, or an expression over the seed\nnamespaces — `{{ remote.name | default(dir.name) | slugify }}`. Most of\nwhat a template asks for at the start of a project (a slug, an owner, a\nrepository name) is already knowable from where the project lives, and\nthis is how a template guesses it.\n\nIt seeds the prompt and never the context. A value read from the machine\nreaches the tree only by way of an answer a human accepted, which is\nthen recorded like any other answer — so the project stays reproducible\nfor someone whose directory or remote differs (ADR-006, ADR-018,\n`docs/architecture/determinism.md`).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "pattern": "^git:[\\s\\S]*\\S"
+                },
+                {
+                  "pattern": "\\{\\{|\\{%"
+                }
+              ]
+            }
+          ]
+        },
+        "pattern": {
+          "description": "A regular expression every answer must match. `string` questions only.\n\nA pattern rather than an expression, deliberately: an arbitrary\nvalidator is code running on behalf of a template, and invariant 5 says\nno. Compiled when the manifest is read, so a broken pattern fails on the\nauthor's first render rather than mid-questionnaire on a user's machine.\nChecked wherever an answer arrives — prompted, `--answer`,\n`--answers-from`, or replayed from `.config/git.tpl.toml` by `update`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message": {
+          "description": "What to say when `pattern` rejects an answer.\n\nOptional: without it the diagnostic quotes the pattern, which is honest\nbut rarely kind. Meaningless without `pattern`, and refused there.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "item_pattern": {
+          "description": "Regular expression checked against each entry of a free-form string list.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "item_message": {
+          "description": "Actionable reason for an item rejected by `item_pattern`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "min"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "integer",
+                  "float"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "max"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "integer",
+                  "float"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "min_length"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "string"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "max_length"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "string"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "pattern"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "string"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "default_from"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "string"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "min_items"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "list"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "max_items"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "list"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "item_min_length"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "list"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "item_max_length"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "list"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "item_pattern"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "list"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "choices"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "choice",
+                  "multi_choice"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "choices_from"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "choice",
+                  "multi_choice"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "legacy"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "choice",
+                  "multi_choice"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "min_choices"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "multi_choice"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "max_choices"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "multi_choice"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "choice",
+                  "multi_choice"
+                ]
+              }
+            }
+          },
+          "then": {
+            "oneOf": [
+              {
+                "required": [
+                  "choices"
+                ]
+              },
+              {
+                "required": [
+                  "choices_from"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "integer"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "fuzzy"
+            ],
+            "properties": {
+              "fuzzy": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "choice",
+                  "multi_choice"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "default_when_skipped"
+            ],
+            "properties": {
+              "default_when_skipped": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "when",
+              "default"
+            ]
+          }
+        }
+      ],
+      "dependencies": {
+        "message": [
+          "pattern"
+        ],
+        "item_message": [
+          "item_pattern"
+        ]
+      }
+    },
+    "QuestionKind": {
+      "description": "What a question asks for.",
+      "oneOf": [
+        {
+          "description": "Free text.",
+          "type": "string",
+          "const": "string"
+        },
+        {
+          "description": "Yes or no.",
+          "type": "string",
+          "const": "boolean"
+        },
+        {
+          "description": "A whole number.",
+          "type": "string",
+          "const": "integer"
+        },
+        {
+          "description": "A finite number, including whole numbers.",
+          "type": "string",
+          "const": "float"
+        },
+        {
+          "description": "One of a fixed set.",
+          "type": "string",
+          "const": "choice"
+        },
+        {
+          "description": "Multiple selections from a fixed set, optionally bounded. The answer is an array.",
+          "type": "string",
+          "const": "multi_choice"
+        },
+        {
+          "description": "Any ordered number of freely named string values.",
+          "type": "string",
+          "const": "list"
+        }
+      ]
+    },
+    "NumericBound": {
+      "description": "Numeric bounds retain integer precision rather than rounding through a float.",
+      "anyOf": [
+        {
+          "description": "An exact whole-number bound.",
+          "type": "integer",
+          "format": "int64"
+        },
+        {
+          "description": "A floating-point bound, permitted only for float questions.",
+          "type": "number",
+          "format": "double"
+        }
+      ]
+    },
+    "Value": {
+      "description": "A structured value.\n\n`BTreeMap` for tables so that iteration order is deterministic. A template\nthat iterates a table must render the same bytes every time, or the rendered\ntree changes for no reason and `update` commits noise.",
+      "anyOf": [
+        {
+          "description": "An explicitly present null, distinct from a missing context name.",
+          "type": "null"
+        },
+        {
+          "description": "A boolean.",
+          "type": "boolean"
+        },
+        {
+          "description": "A 64-bit signed integer.",
+          "type": "integer",
+          "format": "int64"
+        },
+        {
+          "description": "A double-precision float.",
+          "type": "number",
+          "format": "double"
+        },
+        {
+          "description": "A UTF-8 string.",
+          "type": "string"
+        },
+        {
+          "description": "An ordered list.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Value"
+          }
+        },
+        {
+          "description": "A key-value table, iterated in key order.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Value"
+          }
+        }
+      ]
+    },
+    "Choice": {
+      "description": "An offered string, or a value with optional presentation text.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "description": "The saved answer.",
+              "type": "string"
+            },
+            "label": {
+              "description": "Display text; non-string values are ignored."
+            },
+            "help": {
+              "description": "Explanation; non-string values are ignored."
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ExtendsDecl": {
+      "description": "A declared parent template. See `docs/architecture/adr/034-template-inheritance.md`.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "allOf": [
+            {
+              "description": "Any Git URL, or a path on this machine — the same shape as the\ntop-level `--source`.",
+              "type": "string"
+            },
+            {
+              "pattern": "\\S"
+            }
+          ]
+        },
+        "rev": {
+          "allOf": [
+            {
+              "description": "The revision the parent is pinned to. Required: there is no default\nmeaning \"the parent's default branch\", because that default branch is\nitself unpinned, and an unpinned parent breaks invariant 2. Must\nresolve to a tag or a commit; a branch is rejected at resolve time,\nonce the parent repository can actually be asked which kind it is.",
+              "type": "string"
+            },
+            {
+              "pattern": "\\S"
+            }
+          ]
+        },
+        "remove": {
+          "allOf": [
+            {
+              "description": "Paths to drop from the merge, relative to the *parent's own repository\nroot* — not the render root, so a partial (which lives outside it) can\nbe removed too.\n\nChecked against the parent's own tree at resolve time: removing a path\nthe parent does not have is an error, or a rename upstream would\nsilently resurrect a file the child spent a release removing.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "items": {
+                "pattern": "\\S"
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "source",
+        "rev"
+      ]
+    },
+    "ComposeDecl": {
+      "description": "Render a child template once per ID in an ordered list answer.\n\nUnlike `[extends]`, composition adds independent module trees; it never overrides parent files or shares their\nquestion namespace. Each instance receives `module_name` and `module_path` explicitly and is rendered with its\nown defaults, so source and integration skeletons remain independently usable.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "allOf": [
+            {
+              "description": "Template repository URL or local path.",
+              "type": "string"
+            },
+            {
+              "pattern": "\\S"
+            }
+          ]
+        },
+        "ref": {
+          "allOf": [
+            {
+              "description": "A branch, tag or commit; its resolved SHA is recorded with the project at each rendering.",
+              "type": "string"
+            },
+            {
+              "pattern": "\\S"
+            }
+          ]
+        },
+        "from": {
+          "allOf": [
+            {
+              "description": "Name of a list question containing module IDs; an empty list renders no children.",
+              "type": "string"
+            },
+            {
+              "pattern": "\\S"
+            }
+          ]
+        },
+        "path": {
+          "allOf": [
+            {
+              "description": "Repository-relative directory under which each child ID is rendered; defaults to `modules`.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            {
+              "maxLength": 240,
+              "pattern": "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$",
+              "not": {
+                "pattern": "(^|/)(\\.|\\.\\.|\\.[gG][iI][tT])(/|$)"
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "source",
+        "ref",
+        "from"
+      ]
+    },
+    "FileDecl": {
+      "description": "Per-output-file policy, separate from source discovery.",
+      "type": "object",
+      "properties": {
+        "once": {
+          "description": "Capture this output path once, then preserve its initialized Git entry.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "$id": "https://noirbizarre.github.io/git-tpl/template.schema.json",
+  "not": {
+    "required": [
+      "note",
+      "note_file"
+    ]
+  }
+}

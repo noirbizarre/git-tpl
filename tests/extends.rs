@@ -1,6 +1,6 @@
 //! `[extends]` — template inheritance, end to end.
 //!
-//! See `docs/adr/034-template-inheritance.md`.
+//! See `docs/architecture/adr/034-template-inheritance.md`.
 
 mod common;
 

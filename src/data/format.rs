@@ -64,7 +64,7 @@ pub fn parse_value(format: Format, bytes: &[u8]) -> Result<Value, String> {
             .map(Value::from)
             .map_err(|e| e.to_string()),
         // `noyalib` rather than a YAML 1.1 parser: `no` is the string "no",
-        // not `false`. See `docs/data/index.md#about-yaml`. Its own defaults
+        // not `false`. See `docs/reference/data/index.md#about-yaml`. Its own defaults
         // are looser than that contract, so `yaml_parser_config` tightens
         // them back up before parsing.
         Format::Yaml => {
@@ -80,7 +80,7 @@ pub fn parse_value(format: Format, bytes: &[u8]) -> Result<Value, String> {
 /// Built on [`noyalib::ParserConfig::strict`] — a remote data source is
 /// untrusted input, so the tighter depth/alias/document budgets are the
 /// right starting point — with three further overrides restoring the exact
-/// behavior this project has always required and that `docs/data/index.md`
+/// behavior this project has always required and that `docs/reference/data/index.md`
 /// documents:
 fn yaml_parser_config() -> noyalib::ParserConfig {
     noyalib::ParserConfig::strict()

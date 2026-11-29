@@ -4,7 +4,7 @@
 //! This layer owns resolution, loading, parsing, caching, validation and
 //! provenance, and the expression engine only ever consumes the result. There
 //! is no `load_file()` or `http_get()` available to a template, and there will
-//! not be — see `docs/concepts/determinism.md#security`.
+//! not be — see `docs/architecture/determinism.md#security`.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -251,7 +251,7 @@ pub enum DataError {
     #[error("data source `{name}` was not loaded, because the template is not trusted")]
     #[diagnostic(
         code(tpl::data::untrusted),
-        url("https://noirbizarre.github.io/git-tpl/data/remote/"),
+        url("https://noirbizarre.github.io/git-tpl/reference/data/remote/"),
         help(
             "source: {location}\npass `--trust` to allow this template's network data sources for this run, add it to `[trust]`, or answer the confirmation interactively — for `git tpl test`, set `trust = true` on the case instead"
         )
@@ -322,7 +322,7 @@ pub enum DataError {
     #[error("data source `{name}` is not a usable git source")]
     #[diagnostic(
         code(tpl::data::invalid_git_source),
-        url("https://noirbizarre.github.io/git-tpl/data/git/"),
+        url("https://noirbizarre.github.io/git-tpl/reference/data/git/"),
         help("source: {location}\nreason: {reason}")
     )]
     InvalidGitSource {
@@ -1068,7 +1068,7 @@ impl<'a> Loader<'a> {
 
         // No retry setting here on purpose: ureq only retries when a
         // `Middleware` adds it, and none is installed, so this agent already
-        // matches docs/data/remote.md's "Retries: none" bound. Worth
+        // matches docs/reference/data/remote.md's "Retries: none" bound. Worth
         // re-checking against ureq's changelog if that default ever changes,
         // since this comment is the only thing tying the two together.
         let agent = self.agent.get_or_insert_with(|| {
@@ -1500,7 +1500,7 @@ mod tests {
     /// (`[-+]?[0-9]+`, YAML 1.2 §10.3.2) permits leading zeros, so `0755`
     /// resolves to the integer `755` under both versions. A template author
     /// who wants the string must quote it (`"0755"`) — see
-    /// `docs/data/index.md#about-yaml`.
+    /// `docs/reference/data/index.md#about-yaml`.
     #[rstest]
     #[case(b"country: no\n", "country", Value::String("no".into()))]
     #[case(b"country: NO\n", "country", Value::String("NO".into()))]
