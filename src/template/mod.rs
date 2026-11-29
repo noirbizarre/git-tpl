@@ -3,6 +3,8 @@
 mod choice;
 mod manifest;
 mod question;
+#[cfg(test)]
+mod schema;
 mod value;
 
 pub use choice::{Choice, ChoiceError};

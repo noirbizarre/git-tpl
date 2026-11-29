@@ -162,6 +162,7 @@ pub enum ManifestError {
 }
 
 /// A declared data source.
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DataSourceDecl {
     /// Where the data comes from. May be an expression.
@@ -184,11 +185,12 @@ pub struct DataSourceDecl {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
 
-    /// `toml`, `json` or `yaml`. Inferred from the extension when absent.
+    /// `toml`, `json`, `yaml` or `yml`. Inferred from the extension when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<String>,
 
-    /// The expected sha256 of the raw bytes, as lowercase hex.
+    /// The expected sha256 of the raw bytes, as 64 hexadecimal characters.
+    /// Uppercase hex and surrounding whitespace are accepted and normalized.
     ///
     /// A mismatch is an error, never a warning: the point of a pin is that the
     /// render stops rather than producing a plausible tree from content the
@@ -217,6 +219,7 @@ impl DataSourceDecl {
 }
 
 /// A declared parent template. See `docs/adr/034-template-inheritance.md`.
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ExtendsDecl {
     /// Any Git URL, or a path on this machine — the same shape as the
@@ -246,6 +249,7 @@ pub struct ExtendsDecl {
 /// Unlike `[extends]`, composition adds independent module trees; it never overrides parent files or shares their
 /// question namespace. Each instance receives `module_name` and `module_path` explicitly and is rendered with its
 /// own defaults, so source and integration skeletons remain independently usable.
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ComposeDecl {
     /// Template repository URL or local path.
@@ -296,6 +300,7 @@ impl ExtendsDecl {
 }
 
 /// Per-output-file policy, separate from source discovery.
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FileDecl {
@@ -305,6 +310,7 @@ pub struct FileDecl {
 }
 
 /// The parsed `template.toml`.
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Manifest {
     /// The template's name.

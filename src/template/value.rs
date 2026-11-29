@@ -17,6 +17,7 @@ use thiserror::Error;
 /// `BTreeMap` for tables so that iteration order is deterministic. A template
 /// that iterates a table must render the same bytes every time, or the rendered
 /// tree changes for no reason and `update` commits noise.
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Value {

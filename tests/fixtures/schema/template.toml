@@ -1,0 +1,96 @@
+#:schema ../../../docs/schema/template.schema.json
+
+name = "comprehensive"
+description = "Every manifest section and question kind"
+minimum_version = "0.19.0"
+root = "template"
+strict = true
+note = "Created {{ project }}"
+
+[questions.project]
+type = "string"
+prompt = "Project name"
+help = "Used for the package name"
+default = "example"
+default_from = "git:user.name"
+min_length = 1
+max_length = 50
+pattern = "^[a-z]+$"
+message = "Use lowercase letters"
+when = "{{ true }}"
+default_when_skipped = true
+fuzzy = false
+
+[questions.enabled]
+type = "boolean"
+default = "{{ true }}"
+
+[questions.count]
+type = "integer"
+min = -10
+max = 100
+default = 1
+
+[questions.ratio]
+type = "float"
+min = 0.1
+max = 10
+default = 1.5
+
+[questions.license]
+type = "choice"
+choices = ["MIT", { value = "Apache-2.0", label = "Apache", help = "Apache license" }]
+legacy = { old = "MIT" }
+fuzzy = true
+default = "MIT"
+
+[questions.features]
+type = "multi_choice"
+choices_from = "catalog.features"
+min_choices = 0
+max_choices = 5
+default = []
+
+[questions.modules]
+type = "list"
+default = ["core"]
+min_items = 0
+max_items = 10
+item_min_length = 1
+item_max_length = 30
+item_pattern = "^[a-z]+$"
+item_message = "Use lowercase module names"
+
+[computed]
+package = "{{ project | lower }}"
+settings = { nested = [true, 1, 1.5, "text", { key = "value" }] }
+
+[data.catalog]
+source = "data/catalog.toml"
+kind = "template"
+format = "toml"
+
+[data.git_catalog]
+source = "https://example.com/catalog.git"
+kind = "git"
+ref = "main"
+path = "catalog.yaml"
+format = "yml"
+sha256 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+
+[remotes]
+origin = "git@example.com:{{ project }}.git"
+
+[extends]
+source = "https://example.com/base.git"
+rev = "1.0.0"
+remove = ["template/old.txt"]
+
+[[compose]]
+source = "https://example.com/module.git"
+ref = "main"
+from = "modules"
+path = "src/modules"
+
+[files]
+"{{ project }}/logo.svg" = { once = true }

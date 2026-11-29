@@ -61,6 +61,8 @@ root = "src"
 `template.toml` at the repository root.
 
 ```toml
+#:schema https://noirbizarre.github.io/git-tpl/schema/template.schema.json
+
 name = "rust-library"
 description = "A small Rust library"
 minimum_version = "0.17.0"
@@ -77,6 +79,62 @@ prompt = "Project name"
 package_name = "{{ project_name | lower | replace(' ', '-') }}"
 line_length = 100
 ```
+
+### Editor completion and validation
+
+The public [manifest JSON Schema](../schema/template.schema.json) describes the supported fields,
+types, required properties, allowed values, and declaration constraints for `template.toml`.
+Use it for completion, hover descriptions, and validation in a schema-aware TOML editor,
+such as VS Code with Even Better TOML or another editor using the Taplo language server.
+
+Add this directive at the beginning of the manifest, before any assignments or table headers:
+
+```toml
+#:schema https://noirbizarre.github.io/git-tpl/schema/template.schema.json
+
+name = "my-template"
+```
+
+The `#:schema` directive is an ordinary TOML comment to git-tpl.
+It associates the document with a schema in supporting TOML tooling; do not add a `$schema` TOML key.
+The editor may download and cache the schema; git-tpl itself does not fetch it.
+Enable schema validation in your editor if it is disabled.
+
+Tools can also load the schema explicitly, for example with the [Taplo CLI](https://taplo.tamasfe.dev/):
+
+```sh
+taplo check --schema https://noirbizarre.github.io/git-tpl/schema/template.schema.json template.toml
+```
+
+The schema's directive and validation rules have been checked with Taplo 0.10.0.
+
+For offline use or a frozen contract, save the JSON file alongside your template
+and use a relative directive such as `#:schema ./template.schema.json`.
+Relative paths are resolved from the manifest's directory.
+
+#### Dialect and compatibility
+
+The schema uses **JSON Schema Draft 7**, declared by its JSON `$schema` property.
+Its stable public URL follows the documentation deployed from `main`, including unreleased manifest additions.
+It is not an immutable snapshot for a particular git-tpl release.
+Schema changes follow the manifest's compatibility policy: supported fields and constraints evolve together
+with the parser, and breaking manifest changes require a documented breaking release.
+`minimum_version` constrains the engine, not the schema version fetched by an editor.
+Use a saved copy if your tooling must validate against a particular revision's contract.
+
+The schema is generated from the manifest's Rust input types and checked against the published file in tests.
+It includes static declaration rules such as mutually exclusive note forms, question-kind-specific options,
+and paired Git data-source fields, even when lazy data loading defers an engine check until a source is used.
+Unknown properties remain accepted wherever the parser ignores them;
+file policies and structured choices reject unknown properties.
+For structured choices, `label` and `help` are useful as strings; other types are ignored by the parser.
+
+Schema validation does not replace `git tpl lint`, `git tpl test`, or a render.
+Expression evaluation, regular-expression syntax, comparisons between bounds, choice membership and legacy mappings,
+dependency graphs, inheritance references, and repository-dependent paths still need engine validation.
+JSON also lacks TOML's native datetime and nonfinite-number types,
+and JSON Schema cannot distinguish an integer-valued TOML float such as `1.0` from `1`.
+A schema-valid manifest may therefore still fail engine validation or rendering.
 
 ### Top level
 
@@ -138,7 +196,7 @@ no rendered output or attachment changes are published on that failure.
 | `kind` | string | inferred | `template`, `local`, `remote` or [`git`](../data/git.md). Required when `source` only becomes a URL after interpolation. |
 | `ref` | string | — | The revision a `git` source is read at — branch, tag or SHA. May be an expression. |
 | `path` | string | — | The path inside a `git` source's repository. May be an expression. |
-| `format` | string | inferred | `toml`, `json` or `yaml`. Inferred from the extension. |
+| `format` | string | inferred | `toml`, `json`, `yaml` or `yml`. Inferred from the extension. |
 | `sha256` | string | — | The expected digest of the content, as 64 hex characters. A mismatch stops the render. |
 
 `ref` and `path` go together: a half-declared triple is refused at load time.

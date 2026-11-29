@@ -154,6 +154,34 @@ impl Serialize for Choice {
     }
 }
 
+// Deriving from the output struct would lose string shorthand and reject presentation
+// values that the input reader deliberately ignores. Keep the input contract explicit.
+#[cfg(test)]
+impl schemars::JsonSchema for Choice {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "Choice".into()
+    }
+
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        schemars::json_schema!({
+            "description": "An offered string, or a value with optional presentation text.",
+            "anyOf": [
+                { "type": "string" },
+                {
+                    "type": "object",
+                    "required": ["value"],
+                    "properties": {
+                        "value": { "type": "string", "description": "The saved answer." },
+                        "label": { "description": "Display text; non-string values are ignored." },
+                        "help": { "description": "Explanation; non-string values are ignored." }
+                    },
+                    "additionalProperties": false
+                }
+            ]
+        })
+    }
+}
+
 /// Why a value could not be read as a choice.
 ///
 /// No `Diagnostic`/`tpl::` code here, unlike most error types: a `ChoiceError`

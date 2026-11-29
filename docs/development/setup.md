@@ -60,6 +60,24 @@ Clippy runs explicitly in CI and `mise run ci`, rather than during every commit.
 Hooks check source spelling; commit-message spelling checks are temporarily disabled pending the upstream typos fix.
 Commitizen still validates commit messages, and `mise run lint:md` checks Markdown without rewriting it.
 
+## Maintaining the manifest schema
+
+The public [manifest schema](../templates/format.md#editor-completion-and-validation) is checked in at
+`docs/schema/template.schema.json` and published as a static documentation asset.
+After changing manifest input types or declaration validation, regenerate it:
+
+```sh
+mise run schema:generate
+```
+
+Generation uses test-only Schemars derives on the parser's actual types.
+`src/template/schema.rs` supplements them with constraints that cannot be inferred from Serde fields.
+Keep those constraints and their parser/schema contract cases aligned when changing validation.
+The normal test suite checks artifact freshness, Draft 7 validity, field coverage,
+and valid/invalid declarations without fetching external schemas or rewriting the checkout.
+Only the explicitly invoked regeneration test writes the artifact.
+`mise run docs:build` copies it to `site/schema/template.schema.json` for publication.
+
 ## Maintaining the project's template
 
 This repository is attached to [rust.tpl](https://github.com/noirbizarre/rust.tpl).

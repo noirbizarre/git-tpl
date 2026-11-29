@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use super::{Choice, Value};
 
 /// What a question asks for.
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum QuestionKind {
@@ -80,6 +81,7 @@ impl QuestionKind {
 }
 
 /// Numeric bounds retain integer precision rather than rounding through a float.
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum NumericBound {
@@ -100,6 +102,7 @@ impl NumericBound {
 }
 
 /// A single question.
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Question {
     /// What kind of answer it wants.
