@@ -142,7 +142,7 @@ A schema-valid manifest may therefore still fail engine validation or rendering.
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `name` | string | *required* | The template's name. Used in output, and in the rendered commit subject. |
-| `description` | string | — | One line, shown when prompting. |
+| `description` | string | — | One-line summary shown by `questions` and exposed as `template.description`. |
 | `minimum_version` | string | — | Minimum git-tpl version needed to interpret this template. |
 | `root` | string | `"template"` | The subdirectory that gets rendered. |
 | `strict` | bool | `false` | Fail on an undeclared name in a rendered file, rather than rendering it to an empty string. [`git tpl lint`](../../commands/lint.md) reports the same names as warnings. |

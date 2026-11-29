@@ -320,7 +320,7 @@ pub struct Manifest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub minimum_version: Option<semver::Version>,
 
-    /// One line, shown when prompting.
+    /// One-line summary shown by `questions` and exposed as `template.description`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
 

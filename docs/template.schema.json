@@ -20,7 +20,7 @@
       ]
     },
     "description": {
-      "description": "One line, shown when prompting.",
+      "description": "One-line summary shown by `questions` and exposed as `template.description`.",
       "type": [
         "string",
         "null"
