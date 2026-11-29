@@ -20,12 +20,7 @@ lockfile = true
 idiomatic_version_file_enable_tools = []
 
 [tools]
-# MBX 1.28 has no Intel macOS binary; keep rustup-only Cargo there.
-rust = [
-  { version = "stable", components = ["rustfmt", "clippy"], mr_boxington = true, os = ["linux", "macos/arm64", "windows"] },
-  { version = "stable", components = ["rustfmt", "clippy"], os = ["macos/x64"] },
-]
-mr-boxington = { version = "1.28.0", os = ["linux", "macos/arm64", "windows"] }
+mr-boxington = "latest"
 actionlint = "latest"
 # actionlint silently skips its shellcheck integration when the binary is
 # absent, so without this a local run is NOT the CI run. Runners ship it.
@@ -46,6 +41,11 @@ cargo-binstall = "latest"
 # --- begin project-specific tools ---
 # Add project-wide tools here; tools needed by only one task belong on that task.
 # --- end project-specific tools ---
+
+# Mise orders tool paths by declaration order. Keep Rust after cargo tools so
+# older binaries in $CARGO_HOME/bin cannot shadow the project's locked versions.
+# Keep the install request stable and lockable; runtime selection lives in env.
+rust = { version = "stable", components = ["rustfmt", "clippy"], mr_boxington = true }
 
 [env]
 # dtolnay selects a rustup default, not RUSTUP_TOOLCHAIN. Preserve that
@@ -168,8 +168,8 @@ raw_args = true
 run = "cargo run --bin git-tpl --"
 
 [tasks.setup]
-description = "Install git-tpl locally, so `git tpl` resolves to this build"
-run = "cargo install --path . --force"
+description = "Install git-tpl locally, into ~/.cargo/bin"
+run = "cargo install --locked --path . --force"
 
 # --- Documentation ----------------------------------------------------------
 

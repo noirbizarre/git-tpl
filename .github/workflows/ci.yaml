@@ -63,7 +63,7 @@ jobs:
 
       # Keep Clippy enforcement after removing its expensive commit hook.
       - name: Lint Rust
-        run: mise run lint
+        run: mise exec -- cargo clippy --locked --all-targets --all-features -- -D warnings
 
       # Validate the release contract alongside the other configuration checks.
       - name: Install gh-ship
@@ -137,7 +137,7 @@ jobs:
           LLVM_PROFILE_FILE_NAME: ${{ runner.os == 'macOS' && '%m.profraw' || '%m-%b.profraw' }}
           # %b requires a build ID in each instrumented binary; Darwin keeps its native linker settings.
           RUSTFLAGS: ${{ runner.os == 'Windows' && '-C link-arg=/build-id' || runner.os == 'Linux' && '-C link-arg=-Wl,--build-id=sha1' || '' }}
-        run: cargo llvm-cov nextest --profile ci --lcov --output-path lcov.info
+        run: cargo llvm-cov nextest --locked --profile ci --lcov --output-path lcov.info
 
       # Debug runs need raw inputs even when a corrupt profile prevents generating lcov.info.
       - name: Upload coverage artifacts
@@ -195,7 +195,7 @@ jobs:
         with:
           cache-generation: msrv-v1
       - name: Check
-        run: mbx check --all-targets
+        run: mbx check --locked --all-targets
 
   # Link every release target on PRs without paying release LTO costs.
   build:
