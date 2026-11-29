@@ -29,10 +29,14 @@ Branch on the outer code to decide *what kind* of failure it is, and read the in
 
 Something is wrong with the template itself.
 
+Unknown keys are ignored in permissive manifest tables, so a misspelled key there reads as unset.
+Structured choices and file policies reject unknown properties instead;
+see the [manifest format](templates/format.md) for parsing rules.
+
 | Code | Meaning |
 |---|---|
 | `tpl::manifest::missing` | No `template.toml` at the source. |
-| `tpl::manifest::parse` | `template.toml` is not valid TOML, or a key it declares has the wrong type. An unknown key is ignored, not diagnosed, so a misspelled one reads as unset. |
+| `tpl::manifest::parse` | `template.toml` is not valid TOML, a declared key has the wrong type, or a strict structure contains an unknown key. |
 | `tpl::manifest::name_collision` | A question and a computed value share a name. |
 | `tpl::manifest::invalid_question` | A question declaration is not coherent — see the message. Covers a `default_from` naming no source, one whose expression does not parse, one referencing something that is not a [seed namespace](templates/questions.md#machine-seeded-defaults), and a `default_when_skipped` with no `when` to skip or no `default` to inject. |
 | `tpl::manifest::conflicting_note` | Both `note` and `note_file` are declared. Keep one. |
