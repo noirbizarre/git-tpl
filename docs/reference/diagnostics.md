@@ -141,6 +141,7 @@ These two are about the flags rather than the template, so they are raised as er
 | `tpl::eval::bad_choices` | `choices_from` did not resolve to an array. |
 | `tpl::eval::wrong_type` | An answer is not of the declared type. |
 | `tpl::eval::invalid_choice` | An answer is not one of the choices. |
+| `tpl::eval::legacy_source_offered` | Remove a still-offered legacy source from choices or remove its alias. |
 | `tpl::eval::choice_count` | A selection count violates its bounds, or too few choices can satisfy the minimum. |
 | `tpl::eval::numeric_bound` | A numeric answer is non-finite or violates an inclusive numeric bound. |
 | `tpl::eval::string_length` | A string's Unicode character count violates an inclusive length bound. |

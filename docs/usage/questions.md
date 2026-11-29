@@ -38,6 +38,8 @@ The `float` type accepts finite integer or floating-point answers.
 See [primitive constraints](../templates/questions.md#primitive-constraints) for validation semantics.
 The `fuzzy` boolean exposes the question's interactive search hint.
 False means substring typeahead for choice questions; this hint has no effect on preparing unattended answers.
+The `legacy` object maps old saved choice values to current values; it is `{}` when absent.
+It describes recorded-answer migration only; use current choice values when preparing explicit answers.
 
 ```sh
 git tpl --json questions ./tpl \

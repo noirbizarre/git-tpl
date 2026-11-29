@@ -111,6 +111,7 @@ fn describe(
         "prompt": question.prompt_for(name),
         "help": question.help,
         "fuzzy": question.fuzzy,
+        "legacy": question.legacy.as_ref().cloned().unwrap_or_default(),
         "default": question.default,
         // A default may be an expression: `bin_name` defaulting to
         // `"{{ crate }}"` is derived, not literal, and a caller that treated

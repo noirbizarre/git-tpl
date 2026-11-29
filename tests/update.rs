@@ -7,6 +7,254 @@ mod common;
 use common::{World, file_url, tpl, tpl_colored};
 
 #[test]
+fn legacy_choices_are_saved_once_with_changed_and_identical_renderings() {
+    for kind in ["choice", "multi_choice", "string"] {
+        for changes_output in [false, true] {
+            let initial = match kind {
+                "choice" => "type = 'choice'\nchoices = ['old']\ndefault = 'old'",
+                "multi_choice" => {
+                    "type = 'multi_choice'\nchoices = ['old', 'older']\ndefault = ['older', 'old', 'older']"
+                }
+                _ => "type = 'string'\ndefault = 'older, old, older'",
+            };
+            let world = World::with_template(
+                &format!("name = 'legacy'\n[questions.input]\n{initial}\n"),
+                &[(
+                    "out.jinja",
+                    if changes_output {
+                        "{{ input }}"
+                    } else {
+                        "constant"
+                    },
+                )],
+            );
+            world.init(&[]).success();
+            let target_kind = if kind == "choice" {
+                "choice"
+            } else {
+                "multi_choice"
+            };
+            world.template.repo.write("template.toml", &format!(
+                "name = 'legacy'\n[questions.input]\ntype = '{target_kind}'\nchoices = ['current']\nlegacy = {{ old = 'current', older = 'current' }}\n[questions.dependent]\ntype = 'string'\ndefault = 'selected: {{{{ input }}}}'\n"
+            )).commit_all("rename choice values");
+            let before = world.project.working_state();
+            let tip = world.project.rev_parse(&world.ref_name());
+            let preview = tpl(
+                &world.project,
+                &["--json", "update", "--defaults", "--dry-run"],
+            )
+            .success()
+            .json();
+            assert_eq!(preview["answersChanged"], true);
+            assert_eq!(world.project.working_state(), before);
+            assert_eq!(world.project.rev_parse(&world.ref_name()), tip);
+
+            let result = tpl(&world.project, &["--json", "update", "--defaults"])
+                .success()
+                .json();
+            assert_eq!(result["answersChanged"], true);
+            assert_eq!(
+                result["result"],
+                if changes_output {
+                    "updated"
+                } else {
+                    "upToDate"
+                }
+            );
+            let expected = if kind == "choice" {
+                tpl::Value::String("current".into())
+            } else {
+                tpl::Value::Array(vec![tpl::Value::String("current".into()); 3])
+            };
+            let config = tpl::config::Config::load(&world.project.path).unwrap();
+            assert_eq!(config.answers["input"], expected);
+            let rendered = if kind == "choice" {
+                "current"
+            } else {
+                "[\"current\", \"current\", \"current\"]"
+            };
+            assert_eq!(
+                config.answers["dependent"],
+                tpl::Value::String(format!("selected: {rendered}"))
+            );
+            let after = world.project.working_state();
+            assert_eq!(before.head, after.head);
+            assert_eq!(before.index, after.index);
+            assert_eq!(world.project.status(), "M .config/git.tpl.toml");
+            if changes_output {
+                assert_eq!(
+                    world
+                        .project
+                        .git(&["show", &format!("{}:out", world.ref_name())]),
+                    rendered
+                );
+                assert_eq!(
+                    world.project.rev_parse(&format!("{}^", world.ref_name())),
+                    tip
+                );
+            } else {
+                assert_eq!(world.project.rev_parse(&world.ref_name()), tip);
+            }
+            let saved = world.project.read(".config/git.tpl.toml");
+            let tip = world.project.rev_parse(&world.ref_name());
+            let again = tpl(&world.project, &["--json", "update", "--defaults"])
+                .success()
+                .json();
+            assert_eq!(again["answersChanged"], false);
+            assert_eq!(again["result"], "upToDate");
+            assert_eq!(world.project.read(".config/git.tpl.toml"), saved);
+            assert_eq!(world.project.working_state(), after);
+            assert_eq!(world.project.rev_parse(&world.ref_name()), tip);
+        }
+    }
+}
+
+#[test]
+fn dynamic_legacy_choices_validate_only_selected_targets_but_reject_offered_sources() {
+    for (catalogue, mapping, code) in [
+        (
+            "['current']",
+            "{ old = 'current', unused = 'filtered' }",
+            None,
+        ),
+        (
+            "['other']",
+            "{ old = 'current' }",
+            Some("tpl::eval::invalid_choice"),
+        ),
+        (
+            "['old', 'current']",
+            "{ old = 'current' }",
+            Some("tpl::eval::legacy_source_offered"),
+        ),
+        ("[]", "{ old = 'current' }", None),
+    ] {
+        let world = World::with_template(
+            "name = 'legacy'\n[questions.input]\ntype = 'choice'\nchoices = ['old']\ndefault = 'old'",
+            &[("out", "constant")],
+        );
+        world.init(&[]).success();
+        world.template.repo.write("template.toml", &format!(
+            "name = 'legacy'\n[computed]\navailable = \"{{{{ {catalogue} }}}}\"\n[questions.input]\ntype = 'choice'\nchoices_from = 'available'\nlegacy = {mapping}\n"
+        )).commit_all("replace dynamic catalogue");
+        let before = world.project.working_state();
+        let tip = world.project.rev_parse(&world.ref_name());
+        let result = tpl(&world.project, &["--json", "update", "--defaults"]);
+        if let Some(code) = code {
+            assert_eq!(result.failure().error_code(), code);
+            assert_eq!(world.project.working_state(), before);
+            assert_eq!(world.project.rev_parse(&world.ref_name()), tip);
+        } else {
+            result.success();
+            let config = tpl::config::Config::load(&world.project.path).unwrap();
+            if catalogue == "[]" {
+                assert!(!config.answers.contains_key("input"));
+            } else {
+                assert_eq!(
+                    config.answers["input"],
+                    tpl::Value::String("current".into())
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn legacy_migration_does_not_hide_invalid_explicit_answers_or_selection_counts() {
+    for (extra_schema, extra_args, code) in [
+        (
+            "",
+            vec!["--answer", "input=old"],
+            "tpl::eval::invalid_choice",
+        ),
+        ("min_choices = 2", vec![], "tpl::eval::choice_count"),
+    ] {
+        let world = World::with_template(
+            "name = 'legacy'\n[questions.input]\ntype = 'multi_choice'\nchoices = ['old', 'older']\ndefault = ['old', 'older']",
+            &[("out", "constant")],
+        );
+        world.init(&[]).success();
+        world.template.repo.write("template.toml", &format!(
+            "name = 'legacy'\n[questions.input]\ntype = 'multi_choice'\nchoices = ['current', 'other']\nlegacy = {{ old = 'current', older = 'current' }}\n{extra_schema}\n"
+        )).commit_all("collapse old choices");
+        let before = world.project.working_state();
+        let tip = world.project.rev_parse(&world.ref_name());
+        let mut args = vec!["--json", "update", "--defaults"];
+        args.extend(extra_args);
+        assert_eq!(tpl(&world.project, &args).failure().error_code(), code);
+        assert_eq!(world.project.working_state(), before);
+        assert_eq!(world.project.rev_parse(&world.ref_name()), tip);
+        tpl(
+            &world.project,
+            &["update", "--defaults", "--answer", "input=current,other"],
+        )
+        .success();
+    }
+}
+
+#[test]
+fn legacy_choice_answer_files_remain_strict_and_current_overrides_win() {
+    for kind in ["choice", "multi_choice"] {
+        let old = if kind == "choice" { "'old'" } else { "['old']" };
+        let current = if kind == "choice" {
+            "'other'"
+        } else {
+            "['other']"
+        };
+        let world = World::with_template(
+            &format!(
+                "name = 'legacy'\n[questions.input]\ntype = '{kind}'\nchoices = ['old']\ndefault = {old}"
+            ),
+            &[("out", "constant")],
+        );
+        world.init(&[]).success();
+        world.template.repo.write("template.toml", &format!(
+            "name = 'legacy'\n[questions.input]\ntype = '{kind}'\nchoices = ['current', 'other']\nlegacy = {{ old = 'current' }}"
+        )).commit_all("rename choice");
+        world
+            .project
+            .write("answers.toml", &format!("input = {old}"));
+        let before = world.project.working_state();
+        let tip = world.project.rev_parse(&world.ref_name());
+        assert_eq!(
+            tpl(
+                &world.project,
+                &[
+                    "--json",
+                    "update",
+                    "--defaults",
+                    "--answers-from",
+                    "answers.toml"
+                ]
+            )
+            .failure()
+            .error_code(),
+            "tpl::eval::invalid_choice"
+        );
+        assert_eq!(world.project.working_state(), before);
+        assert_eq!(world.project.rev_parse(&world.ref_name()), tip);
+        world
+            .project
+            .write("answers.toml", &format!("input = {current}"));
+        tpl(
+            &world.project,
+            &["update", "--defaults", "--answers-from", "answers.toml"],
+        )
+        .success();
+        let config = tpl::config::Config::load(&world.project.path).unwrap();
+        let expected = tpl::Value::String("other".into());
+        assert_eq!(
+            config.answers["input"],
+            if kind == "choice" {
+                expected
+            } else {
+                tpl::Value::Array(vec![expected])
+            }
+        );
+    }
+}
+
+#[test]
 fn saved_comma_separated_answers_migrate_on_changed_and_identical_renderings() {
     for kind in ["list", "multi_choice"] {
         for changes_output in [false, true] {

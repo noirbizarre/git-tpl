@@ -17,6 +17,13 @@ metadata:
 
 # git-tpl
 
+Choice questions may declare `legacy = { old = "current" }` to migrate recorded answers during update and previews.
+Multi-choice values translate elementwise after recorded comma-list conversion, retaining order and duplicates.
+Successful updates save canonical values as unstaged configuration edits, even with unchanged rendered output.
+Explicit CLI/file answers must use current choices; aliases map directly to current values without chains.
+`questions --json` exposes each question's `legacy` object, `{}` when absent.
+For `tpl::eval::legacy_source_offered`, remove the obsolete value from resolved choices or remove its alias.
+
 Rendered output rejects `.git` components in any letter case, traversal, NUL, backslashes and drive prefixes
 with `tpl::render::escapes_tree`, before standalone output is created or cleared.
 

@@ -192,6 +192,8 @@ The question `type` also includes `float`, accepting finite integer and floating
 `itemMessage` contains the effective validation message, including the default when no custom message is declared.
 Each question also includes `fuzzy`, defaulting to false.
 For choice questions it selects fuzzy search rather than substring typeahead; it never changes the offered values.
+Each question includes a `legacy` object mapping old recorded choice values to current values, or `{}` when absent.
+These aliases apply to saved project answers only; explicit answers must use current choices.
 
 ```json
 { "ok": true,

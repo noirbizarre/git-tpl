@@ -5,6 +5,25 @@ mod common;
 use common::{Template, World, tpl, tpl_outside};
 
 #[test]
+fn question_schema_exposes_legacy_values_without_accepting_them_as_explicit_answers() {
+    let world = World::with_template(
+        "name = 'legacy'\n[questions.pick]\ntype = 'choice'\nchoices = ['current']\nlegacy = { old = 'current' }\ndefault = 'current'\n[questions.other]\ntype = 'boolean'\ndefault = false\n",
+        &[("out.jinja", "{{ pick }}")],
+    );
+    let schema = Scratch::new().ask(&world.template.source());
+    assert_eq!(
+        question(&schema, "pick")["legacy"],
+        serde_json::json!({"old": "current"})
+    );
+    assert_eq!(question(&schema, "other")["legacy"], serde_json::json!({}));
+    world
+        .init(&["--answer", "pick=old"])
+        .failure()
+        .says("not a valid choice");
+    world.init(&[]).success();
+}
+
+#[test]
 fn selection_bounds_are_exposed_and_invalid_schemas_are_rejected() {
     let world = World::with_template(
         "name = 'bounds'\n[questions.pick]\ntype = 'multi_choice'\nchoices = ['a', 'b']\nmin_choices = 1\nmax_choices = 2\n[questions.other]\ntype = 'boolean'\ndefault = false\n",

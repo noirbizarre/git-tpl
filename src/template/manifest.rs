@@ -650,6 +650,34 @@ impl Manifest {
             let has_choices = question.choices.is_some();
             let has_choices_from = question.choices_from.is_some();
 
+            if let Some(legacy) = &question.legacy {
+                if !question.kind.is_choice() {
+                    return Err(invalid(
+                        "`legacy` only applies to `choice` and `multi_choice` questions".into(),
+                    ));
+                }
+                for (source, target) in legacy {
+                    // Direct targets make replay idempotent, including when users skip releases.
+                    if legacy.contains_key(target) {
+                        return Err(invalid(format!(
+                            "`legacy` maps `{source}` to another legacy source `{target}`; map every old value directly to a current choice"
+                        )));
+                    }
+                    if let Some(choices) = &question.choices {
+                        if choices.iter().any(|choice| choice.value == *source) {
+                            return Err(invalid(format!(
+                                "legacy source `{source}` is still offered; remove it from `choices` or remove its `legacy` mapping"
+                            )));
+                        }
+                        if !choices.iter().any(|choice| choice.value == *target) {
+                            return Err(invalid(format!(
+                                "legacy target `{target}` for `{source}` is not offered; map it to a current choice value"
+                            )));
+                        }
+                    }
+                }
+            }
+
             if question.kind.is_choice() && !has_choices && !has_choices_from {
                 return Err(ManifestError::InvalidQuestion {
                     name: name.clone(),
@@ -1165,6 +1193,46 @@ mod tests {
         )
         .unwrap_err();
         std::assert_matches!(error, ManifestError::InvalidQuestion { .. });
+    }
+
+    #[test]
+    fn legacy_choices_require_direct_unambiguous_current_targets() {
+        for kind in ["choice", "multi_choice"] {
+            let manifest = Manifest::parse(
+                &format!("name = 'x'\n[questions.pick]\ntype = '{kind}'\nchoices = ['current']\nlegacy = {{ old = 'current', older = 'current' }}"),
+                MANIFEST_NAME,
+            ).unwrap();
+            let question = &manifest.questions["pick"];
+            let encoded = toml::to_string(question).unwrap();
+            assert_eq!(toml::from_str::<Question>(&encoded).unwrap(), *question);
+        }
+        for schema in [
+            "type = 'string'\nlegacy = {}",
+            "type = 'list'\nlegacy = { old = 'current' }",
+            "type = 'boolean'\nlegacy = {}",
+            "type = 'integer'\nlegacy = {}",
+            "type = 'float'\nlegacy = {}",
+            "type = 'choice'\nchoices = ['current']\nlegacy = { old = 'missing' }",
+            "type = 'choice'\nchoices = ['current', 'old']\nlegacy = { old = 'current' }",
+            "type = 'choice'\nchoices_from = 'available'\nlegacy = { old = 'older', older = 'current' }",
+            "type = 'choice'\nchoices_from = 'available'\nlegacy = { old = 'old' }",
+            "type = 'choice'\nchoices_from = 'available'\nlegacy = { old = 'older', older = 'old' }",
+        ] {
+            assert!(
+                matches!(
+                    Manifest::parse(
+                        &format!("name = 'x'\n[questions.pick]\n{schema}"),
+                        MANIFEST_NAME,
+                    ),
+                    Err(ManifestError::InvalidQuestion { .. })
+                ),
+                "{schema}"
+            );
+        }
+        assert!(Manifest::parse(
+            "name = 'x'\n[questions.pick]\ntype = 'choice'\nchoices = ['current']\nlegacy = { old = 1 }",
+            MANIFEST_NAME,
+        ).is_err());
     }
 
     #[test]

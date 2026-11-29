@@ -24,6 +24,24 @@ pub(crate) use demand::Session;
 /// Errors from evaluating a template.
 #[derive(Debug, Error, Diagnostic)]
 pub enum EvalError {
+    /// A runtime catalogue still offers a value declared obsolete by the template.
+    #[error(
+        "question `{question}` still offers legacy value `{legacy_value}`, mapped to `{target}`"
+    )]
+    #[diagnostic(
+        code(tpl::eval::legacy_source_offered),
+        help(
+            "remove `{legacy_value}` from the resolved choices, or remove its `legacy` mapping; legacy sources must no longer be offered"
+        )
+    )]
+    LegacySourceOffered {
+        /// The question declaring the mapping.
+        question: String,
+        /// The obsolete value that remains selectable.
+        legacy_value: String,
+        /// The intended current value.
+        target: String,
+    },
     /// A numeric answer is non-finite or outside an inclusive bound.
     #[error("invalid numeric answer for `{question}`: {reason}")]
     #[diagnostic(
@@ -389,6 +407,21 @@ pub(crate) fn resolve_session_with_seed_provider<'a, 'repo, E: From<EvalError>>(
                     continue;
                 }
 
+                // A selectable alias would give init and recorded replay different meanings.
+                // Check the catalogue even when this run supplies no recorded answer.
+                if let (Some(legacy), Some(choices)) = (&question.legacy, &choices) {
+                    for (source, target) in legacy {
+                        if choices.iter().any(|choice| choice.value == *source) {
+                            return Err(EvalError::LegacySourceOffered {
+                                question: node.key.clone(),
+                                legacy_value: source.clone(),
+                                target: target.clone(),
+                            }
+                            .into());
+                        }
+                    }
+                }
+
                 // demand clamps its minimum to the catalogue size. Reject an
                 // impossible minimum before opening a selector it cannot satisfy.
                 if let (Some(min), Some(choices)) = (question.min_choices, &choices) {
@@ -420,7 +453,15 @@ pub(crate) fn resolve_session_with_seed_provider<'a, 'repo, E: From<EvalError>>(
                 };
 
                 let answer = match (supplied.get(&node.key), candidate) {
-                    (Some(value), _) => coerce(&node.key, question, value)?,
+                    (Some(value), _) => {
+                        let mut answer = coerce(&node.key, question, value)?;
+                        // Coercion first preserves recorded comma-list compatibility; explicit
+                        // input remains strict even when it uses a historical spelling.
+                        if matches!(value, crate::answers::SuppliedAnswer::Recorded(_)) {
+                            migrate_legacy(question, &mut answer);
+                        }
+                        answer
+                    }
                     (None, Some(value)) => value.clone(),
                     (None, None) => {
                         // A machine value is needed only at an actual prompt: gated
@@ -645,6 +686,29 @@ fn resolve_default(
             Ok(Some(value))
         }
         None => Ok(question.default.clone()),
+    }
+}
+
+/// Translate saved selections without normalizing their order or duplicate entries.
+fn migrate_legacy(question: &Question, answer: &mut Value) {
+    let Some(legacy) = &question.legacy else {
+        return;
+    };
+    let translate = |value: &mut Value| {
+        if let Value::String(text) = value
+            && let Some(target) = legacy.get(text)
+        {
+            *text = target.clone();
+        }
+    };
+    match (question.kind, answer) {
+        (QuestionKind::Choice, value) => translate(value),
+        (QuestionKind::MultiChoice, Value::Array(items)) => {
+            for item in items {
+                translate(item);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -1688,6 +1752,31 @@ mod tests {
     /// computed values interleaved in dependency order.
     fn resolve_with(toml: &str, supplied: &[(&str, Value)]) -> Result<Context, EvalError> {
         resolve_seeded(toml, supplied, &[], &mut DefaultsOnly)
+    }
+
+    #[test]
+    fn legacy_sources_are_invalid_even_when_unused_by_explicit_answers() {
+        let schema = "name = 'legacy'\n[computed]\navailable = \"{{ ['old', 'current'] }}\"\n[questions.pick]\ntype = 'choice'\nchoices_from = 'available'\nlegacy = { old = 'current' }\ndefault = 'current'";
+        for supplied in [vec![], vec![("pick", Value::String("current".into()))]] {
+            assert!(matches!(
+                resolve_with(schema, &supplied),
+                Err(EvalError::LegacySourceOffered { .. })
+            ));
+        }
+    }
+
+    #[test]
+    fn legacy_maps_do_not_translate_defaults_or_typed_answers_and_inactive_questions_still_skip() {
+        let schema = "name = 'legacy'\n[questions.pick]\ntype = 'choice'\nchoices = ['current']\nlegacy = { old = 'current' }\ndefault = 'old'";
+        for supplied in [vec![], vec![("pick", Value::String("old".into()))]] {
+            assert!(matches!(
+                resolve_with(schema, &supplied),
+                Err(EvalError::InvalidChoice { .. })
+            ));
+            let skipped =
+                resolve_with(&format!("{schema}\nwhen = '{{{{ false }}}}'"), &supplied).unwrap();
+            assert!(!skipped.answers().contains_key("pick"));
+        }
     }
 
     /// Resolve a manifest whose expressions may import shared partials.
