@@ -173,6 +173,10 @@ run = "cargo install --locked --path . --force"
 
 # --- Documentation ----------------------------------------------------------
 
+[tasks."schema:generate"]
+description = "Regenerate the published template manifest schema"
+run = "cargo test --lib template::schema::regenerate_published_schema -- --exact --ignored"
+
 [tasks.docs]
 description = "Serve the documentation locally"
 run = "uvx zensical serve"
