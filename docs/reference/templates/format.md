@@ -298,6 +298,8 @@ remove = ["template/.github/workflows/ci.yml.jinja"]
 Rejecting branches prevents following a parent's development branch implicitly.
 Tags remain accepted as release references, whose stability depends on upstream convention.
 Use a full commit ID to guarantee the same parent revision across resolutions.
+A full ID always selects that exact commit, even if a tag has the same hexadecimal name.
+Use `refs/tags/<name>` to explicitly select such a tag instead.
 
 A child renders on top of its parent: it may add questions, data sources, computed values and remotes, override
 any of them by name, add files, and replace files the parent renders. The rules, applied uniformly:
