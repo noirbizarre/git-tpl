@@ -81,6 +81,16 @@ Reading the code to decide *what* went wrong and the exit status to decide *whet
 
 Every payload carries `"ok": true`, so a caller can check one field without first knowing which command it ran.
 
+### `new`
+
+```json
+{"ok": true, "path": "template.toml", "name": "my-template"}
+```
+
+`path` is relative to the invocation directory; `name` is that directory's basename.
+An existing destination fails with `tpl::ops::manifest_exists` without overwriting it.
+See [`git tpl new`](../usage/new.md).
+
 ### `cache`
 
 `cache list` returns `root` and `entries`, sorted by entry ID.

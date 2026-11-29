@@ -75,6 +75,9 @@ pub enum ColorChoice {
 /// The commands.
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// Create a minimal template manifest in the current directory
+    New,
+
     /// Inspect, refresh, or remove cached source objects
     Cache(CacheArgs),
     /// Attach a template to this repository and render it
@@ -800,6 +803,14 @@ mod tests {
     fn a_global_flag_is_accepted_after_the_subcommand() {
         let cli = Cli::try_parse_from(["git-tpl", "status", "--verbose"]).unwrap();
         assert_eq!(cli.global.verbose, 1);
+    }
+
+    #[test]
+    fn new_accepts_global_flags_without_a_destination_argument() {
+        let cli = Cli::try_parse_from(["git-tpl", "new", "--json"]).unwrap();
+        assert!(matches!(cli.command, Command::New));
+        assert!(cli.global.json);
+        assert!(Cli::try_parse_from(["git-tpl", "new", "somewhere"]).is_err());
     }
 
     #[test]

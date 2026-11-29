@@ -74,6 +74,10 @@ fn help_works_without_a_repository_or_manual_pages() {
         let text = String::from_utf8(out.stdout).unwrap();
         assert!(text.contains("Usage: git tpl"), "{text}");
         assert!(text.contains("Commands:"), "{text}");
+        assert!(
+            text.contains("Create a minimal template manifest"),
+            "{text}"
+        );
     }
     let out = help(&["help", "update"], &[]);
     assert!(out.status.success(), "{out:?}");

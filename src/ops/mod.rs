@@ -17,6 +17,7 @@ pub mod testing;
 pub mod unsubstitute;
 
 use std::collections::BTreeMap;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use miette::Diagnostic;
@@ -324,6 +325,30 @@ pub enum OpError {
     )]
     AlreadyInitialised,
 
+    /// A new template must not replace any existing filesystem entry.
+    #[error("`{}` already exists", path.display())]
+    #[diagnostic(
+        code(tpl::ops::manifest_exists),
+        help("edit the existing manifest, or run `git tpl new` in another directory")
+    )]
+    ManifestExists {
+        /// The manifest path that was not overwritten.
+        path: PathBuf,
+    },
+
+    /// The directory basename cannot supply a lossless TOML string.
+    #[error("could not infer a template name from `{}`", path.display())]
+    #[diagnostic(
+        code(tpl::ops::template_name_unavailable),
+        help(
+            "run `git tpl new` in a directory with a UTF-8 basename, rather than a filesystem root"
+        )
+    )]
+    TemplateNameUnavailable {
+        /// The directory whose basename could not be used.
+        path: PathBuf,
+    },
+
     /// A command-line argument was not usable.
     ///
     /// Its own variant rather than a `GitError`: a malformed `--answer` has
@@ -398,6 +423,62 @@ pub enum OpError {
         /// What the operating system reported.
         reason: String,
     },
+}
+
+/// The newly created template manifest.
+#[derive(Debug)]
+pub struct NewOutcome {
+    /// The path of the manifest that was created.
+    pub path: PathBuf,
+    /// The template name, taken from the directory basename.
+    pub name: String,
+}
+
+/// Create a minimal, schema-associated manifest in an existing directory.
+///
+/// The directory need not be a Git repository. Existing destination entries
+/// are never overwritten, including symlinks and directories.
+pub fn new_template(directory: &Path) -> Result<NewOutcome, OpError> {
+    let name = directory
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| OpError::TemplateNameUnavailable {
+            path: directory.to_owned(),
+        })?
+        .to_owned();
+    let path = directory.join(MANIFEST_NAME);
+    // Serialize only the name: default manifest fields would add boilerplate,
+    // and interpolating a basename directly would mishandle TOML metacharacters.
+    let body = toml::to_string(&BTreeMap::from([("name", &name)]))
+        .expect("a string-valued table always serializes as TOML");
+    let content = format!(
+        "#:schema https://noirbizarre.github.io/git-tpl/schema/template.schema.json\n\n{body}"
+    );
+    // Exclusive creation closes the check-then-write race and refuses even a
+    // dangling symlink rather than following it to an unrelated destination.
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .map_err(|error| {
+            // Windows can report access denied for an existing directory.
+            // Inspect only after the exclusive open fails, never to authorize writing.
+            if error.kind() == std::io::ErrorKind::AlreadyExists || path.symlink_metadata().is_ok()
+            {
+                OpError::ManifestExists { path: path.clone() }
+            } else {
+                OpError::WriteFailed {
+                    path: path.display().to_string(),
+                    reason: error.to_string(),
+                }
+            }
+        })?;
+    file.write_all(content.as_bytes())
+        .map_err(|error| OpError::WriteFailed {
+            path: path.display().to_string(),
+            reason: error.to_string(),
+        })?;
+    Ok(NewOutcome { path, name })
 }
 
 /// How answers are obtained during an operation.
@@ -3476,6 +3557,34 @@ pub fn push(
 mod tests {
     use super::*;
     use crate::template::Manifest;
+
+    #[test]
+    fn a_directory_without_a_basename_cannot_supply_a_template_name() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().ancestors().last().unwrap();
+        assert!(matches!(
+            new_template(root),
+            Err(OpError::TemplateNameUnavailable { .. })
+        ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_non_utf8_directory_name_is_rejected_without_creating_a_manifest() {
+        use std::os::unix::ffi::OsStrExt;
+
+        let root = tempfile::tempdir().unwrap();
+        let directory = root
+            .path()
+            .join(std::ffi::OsStr::from_bytes(b"template-\xff"));
+        // macOS rejects creating this directory itself. Name validation must
+        // reject the input before filesystem access, even if it does not exist.
+        assert!(matches!(
+            new_template(&directory),
+            Err(OpError::TemplateNameUnavailable { .. })
+        ));
+        assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
+    }
 
     // No repository is needed to exercise personal-default matching and precedence.
     fn apply_user_defaults(

@@ -59,6 +59,7 @@ root = "src"
 ## The manifest
 
 `template.toml` at the repository root.
+Run [`git tpl new`](../usage/new.md) to create a minimal manifest with the schema directive and a name.
 
 ```toml
 #:schema https://noirbizarre.github.io/git-tpl/schema/template.schema.json
