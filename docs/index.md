@@ -1,6 +1,4 @@
-<p align="center" markdown>
-  ![git-tpl](images/logo.svg){ width="360" }
-</p>
+<h1 align="center"><img src="docs/images/logo.svg" alt="git-tpl"></h1>
 
 **Git-native project templates.**
 

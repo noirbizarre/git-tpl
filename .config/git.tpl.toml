@@ -13,7 +13,10 @@ aur = true
 aur_package_name = "git-tpl-bin"
 author = "Axel H. <noirbizarre@gmail.com>"
 bin_name = "git-tpl"
-categories = "command-line-utilities,development-tools"
+categories = [
+    "command-line-utilities",
+    "development-tools",
+]
 copyright_holder = "Axel H."
 copyright_year = 2026
 crate = "git-tpl"

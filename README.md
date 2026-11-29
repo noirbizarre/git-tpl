@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/noirbizarre/git-tpl/main/docs/images/logo.svg" alt="git-tpl" width="360">
+  <img src="https://raw.githubusercontent.com/noirbizarre/git-tpl/main/docs/images/logo.svg" alt="git-tpl">
 </p>
 
 <p align="center"><strong>Git-native project templates</strong></p>

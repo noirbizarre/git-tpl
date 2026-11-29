@@ -103,6 +103,12 @@ Run `mise run ci` before pushing, as required by [AGENTS.md](AGENTS.md).
 
 ## Tasks
 
+Commit `Cargo.lock`: binary CI checks and installation use `--locked` to enforce
+the committed dependency versions. If the lockfile is missing in a fresh project,
+run `cargo generate-lockfile` before running these commands. Local build, test and
+lint tasks can update the lockfile; include those changes when intentionally
+updating dependencies.
+
 `mise build` uses source/output freshness checks to avoid starting Cargo when
 nothing changed. Cargo handles incremental compilation whenever the task runs, with mbx caching.
 The default tracks `src/`, `build.rs`, the manifests, toolchain and Cargo config,
