@@ -3284,11 +3284,11 @@ fn diff_endpoints(
 
     let Some(head) = project.head_commit()? else {
         // No commits yet: the merge is the fast-forward that creates them, so
-        // the whole rendering is an addition. Reversed, there is nothing to
-        // diff against, and the empty answer is the truth.
+        // the whole rendering is an addition. Its inverse deletes that tree,
+        // using a concrete empty destination because only `from` is optional.
         let template_tree = project.commit(tip)?.tree;
         return Ok(if reverse {
-            (Some(template_tree), template_tree, Vec::new())
+            (Some(template_tree), project.build_tree(&[])?, Vec::new())
         } else {
             (None, template_tree, Vec::new())
         });
