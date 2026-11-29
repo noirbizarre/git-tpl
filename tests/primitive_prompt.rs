@@ -25,9 +25,14 @@ fn questionnaire(declaration: &str, steps: &[(&str, &[u8])], success: bool) {
             pixel_height: 0,
         })
         .unwrap();
+    let original_termios = format!("{:?}", pair.master.get_termios());
     let mut command = portable_pty::CommandBuilder::new(assert_cmd::cargo::cargo_bin!("git-tpl"));
     command.cwd(&world.project.path);
     command.env_clear();
+    // The isolated environment must still route child coverage to llvm-cov.
+    if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
+        command.env("LLVM_PROFILE_FILE", profile);
+    }
     command.env("PATH", std::env::var_os("PATH").unwrap());
     command.env("HOME", world.project.config_home());
     command.env("XDG_CONFIG_HOME", world.project.config_home());
@@ -77,6 +82,15 @@ fn questionnaire(declaration: &str, steps: &[(&str, &[u8])], success: bool) {
         // Consume through the match so a redraw of an earlier prompt cannot satisfy the next step.
         let consumed = output.find(needle).unwrap() + needle.len();
         output.drain(..consumed);
+        if input == b"\x03" {
+            // Send the interrupt to the widget's read rather than race a
+            // cooked-mode redraw and signal the process group ourselves.
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while format!("{:?}", pair.master.get_termios()) == original_termios {
+                assert!(Instant::now() < deadline, "input never entered raw mode");
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        }
         writer.write_all(input).unwrap();
         writer.flush().unwrap();
     }
@@ -84,7 +98,7 @@ fn questionnaire(declaration: &str, steps: &[(&str, &[u8])], success: bool) {
 }
 
 #[test]
-fn numeric_and_string_constraints_retry_invalid_input_and_invalid_placeholders() {
+fn numeric_and_string_constraints_retry_invalid_input_and_invalid_defaults() {
     for (declaration, reason, correction) in [
         (
             "type = 'integer'\nmin = 2\ndefault = 1",
@@ -161,8 +175,8 @@ fn constraint_retry_can_be_cancelled_without_restarting_the_questionnaire() {
         &[
             ("Constrained input", b"1\r"),
             ("`min` is 2", b""),
-            // Escape avoids sending SIGINT between terminal input sessions.
-            ("Constrained input", b"\x1b"),
+            // Cancellation must reach the adapter rather than terminate by signal.
+            ("Constrained input", b"\x03"),
         ],
         false,
     );

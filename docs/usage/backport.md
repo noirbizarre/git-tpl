@@ -90,6 +90,11 @@ That is the whole feature.
 
 ## Applying it
 
+Reversal confirmations use choisir's Yes/No buttons: Y/N answers directly, arrows change the selection,
+and Enter accepts it.
+The buttons appear below the question and its help; accepted answers use a compact summary without help.
+Escape or Ctrl-C declines that proposal cleanly.
+
 ### Several owning repositories
 
 A single owner still produces one mailbox on stdout, or in `-o FILE`.
@@ -269,6 +274,8 @@ Send which hunks of `README.md`? (Space toggles, Enter confirms.)
 The hunks are your own edits, as [`git add -p`](https://git-scm.com/docs/git-add) shows them — not the template
 patch.
 Everything starts selected, because `-p` is for taking things out.
+Up/Down moves between hunks; PageUp/PageDown jumps through long lists and stops at the first/last hunk.
+Paging changes focus only, preserving the checked selections; Space toggles and Enter confirms them.
 
 **The selection happens before the patch is built, not after.** What you keep is assembled into a candidate —
 your file, with only those hunks — and *that* is what the template source is patched to produce and then checked

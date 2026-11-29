@@ -1,14 +1,33 @@
-//! The interactive prompter, built on `demand`.
+//! Choisir questions, selections and confirmations with one shared theme.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use demand::{Confirm, DemandOption, Input, MultiSelect, Select};
+use choisir::{
+    Confirm, ConfirmPosition, DescriptionPosition, Input, MultiSelect, PromptLayout, SearchMode,
+    Select, theme::MinimalTheme,
+};
+use console::Term;
 use tpl::data::{DataError, Decision, RemoteRequest, SourceKind, TrustGate};
 use tpl::eval::{EvalError, Prompter};
 use tpl::ops::{Picker, Proposal, Selection, Unsubstituter, Verdict};
 
 use crate::theme::Theme;
 use tpl::template::{Choice, Question, QuestionKind, Value};
+
+// Keep question and answer presentation consistent across every prompt kind.
+static PROMPT_THEME: MinimalTheme = MinimalTheme::new();
+
+fn prompt_layout() -> PromptLayout {
+    PromptLayout {
+        // Preserve label-only search while keeping each option's explanation
+        // beside its label rather than spending a second terminal row on it.
+        description_position: DescriptionPosition::Inline,
+        // The controls belong below the heading, including for confirmations
+        // without help, so they never compete with the question for one row.
+        confirm_position: ConfirmPosition::Below,
+        ..PromptLayout::default()
+    }
+}
 
 /// Asks questions on a terminal.
 pub struct Interactive;
@@ -35,38 +54,42 @@ impl Prompter for Interactive {
 
         match question.kind {
             QuestionKind::Boolean => {
-                let mut confirm = Confirm::new(title)
-                    .affirmative("yes")
-                    .negative("no")
-                    // Pre-select the default so Enter accepts it — which is the
-                    // whole point of the template having supplied one.
-                    .selected(matches!(default, Some(Value::Bool(true))));
-                if let Some(help) = help {
-                    confirm = confirm.description(help);
-                }
-                Ok(Value::Bool(confirm.run().map_err(cancelled)?))
+                let answer = Confirm::with_theme(&PROMPT_THEME)
+                    .with_prompt(title)
+                    .with_help(help.unwrap_or_default())
+                    .layout(prompt_layout())
+                    .default(matches!(default, Some(Value::Bool(true))))
+                    .interact_on_opt(&Term::stderr())
+                    .map_err(cancelled)?
+                    .ok_or(EvalError::Cancelled)?;
+                Ok(Value::Bool(answer))
             }
 
             QuestionKind::Choice => {
                 let options = choices.unwrap_or_default();
-                let mut select = Select::new(title);
-                if let Some(help) = help {
-                    select = select.description(help);
-                }
-                // The `Value` is carried as the option's item, so `run` hands
-                // back the typed value rather than a label we would have to
-                // match back — which would go wrong the moment two choices
-                // rendered to the same text.
-                for choice in distinct_choices(options) {
+                let mut select = Select::new()
+                    .with_theme(&PROMPT_THEME)
+                    .with_prompt(title)
+                    .with_help(help.unwrap_or_default())
+                    .layout(prompt_layout())
+                    .page_navigation(true)
+                    .search(search(question));
+                for (index, choice) in distinct_choices(options).enumerate() {
                     let value = Value::String(choice.value.clone());
-                    let mut option = DemandOption::with_label(choice.label(), value.clone())
-                        .selected(default == Some(&value));
-                    if let Some(help) = &choice.help {
-                        option = option.description(help);
+                    if default == Some(&value) {
+                        select = select.default(index);
                     }
-                    select = select.option(option);
+                    // Carry the value, not the label: duplicate display labels
+                    // must never cause the wrong answer to be returned.
+                    select = if let Some(help) = &choice.help {
+                        select.item_with_description(value, choice.label(), help)
+                    } else {
+                        select.item(value, choice.label())
+                    };
                 }
-                select.run().map_err(cancelled)
+                select
+                    .interact_on(&Term::buffered_stderr())
+                    .map_err(cancelled)
             }
 
             QuestionKind::MultiChoice => {
@@ -76,27 +99,38 @@ impl Prompter for Interactive {
                     _ => &[],
                 };
 
-                let mut select = MultiSelect::new(title);
+                let mut select = MultiSelect::new()
+                    .with_theme(&PROMPT_THEME)
+                    .with_prompt(title)
+                    .with_help(help.unwrap_or_default())
+                    .layout(prompt_layout())
+                    .page_navigation(true)
+                    .search(search(question));
                 if let Some(min) = question.min_choices {
                     select = select.min(min);
                 }
                 if let Some(max) = question.max_choices {
                     select = select.max(max);
                 }
-                if let Some(help) = help {
-                    select = select.description(help);
-                }
-                for choice in distinct_choices(options) {
+                let mut defaults = Vec::new();
+                for (index, choice) in distinct_choices(options).enumerate() {
                     let value = Value::String(choice.value.clone());
-                    let mut option = DemandOption::with_label(choice.label(), value.clone())
-                        .selected(preselected.contains(&value));
-                    if let Some(help) = &choice.help {
-                        option = option.description(help);
+                    if preselected.contains(&value) {
+                        defaults.push(index);
                     }
-                    select = select.option(option);
+                    select = if let Some(help) = &choice.help {
+                        select.item_with_description(value, choice.label(), help)
+                    } else {
+                        select.item(value, choice.label())
+                    };
                 }
 
-                Ok(Value::Array(select.run().map_err(cancelled)?))
+                Ok(Value::Array(
+                    select
+                        .defaults(&defaults)
+                        .interact_on(&Term::buffered_stderr())
+                        .map_err(cancelled)?,
+                ))
             }
 
             QuestionKind::List => {
@@ -156,9 +190,9 @@ impl Prompter for Interactive {
             }
 
             QuestionKind::Integer | QuestionKind::Float => {
-                let placeholder = default.map(ToString::to_string).unwrap_or_default();
+                let default_text = default.map(ToString::to_string).unwrap_or_default();
                 loop {
-                    let text = text_input(title, help, &placeholder)?;
+                    let text = text_input(title, help, &default_text)?;
                     match Value::parse_as(&text, question.kind.type_name()) {
                         Ok(value) => match tpl::eval::validate_value(name, question, &value) {
                             Ok(()) => return Ok(value),
@@ -172,14 +206,12 @@ impl Prompter for Interactive {
             }
 
             QuestionKind::String => {
-                let placeholder = default.map(ToString::to_string).unwrap_or_default();
+                let default_text = default.map(ToString::to_string).unwrap_or_default();
 
                 loop {
-                    let value = Value::String(text_input(title, help, &placeholder)?);
-                    // Not `demand`'s own validator hook: `text_input` maps an
-                    // empty submission back to the placeholder, and a validator
-                    // runs on the typed text — so pressing Enter on a
-                    // pre-filled prompt would submit an unchecked default.
+                    let value = Value::String(text_input(title, help, &default_text)?);
+                    // Validate after whitespace/default normalization so the
+                    // effective answer, not merely the typed text, is checked.
                     match tpl::eval::validate_value(name, question, &value) {
                         Ok(()) => return Ok(value),
                         // Re-ask rather than abort, as the integer branch does.
@@ -200,34 +232,40 @@ fn distinct_choices(choices: &[Choice]) -> impl Iterator<Item = &Choice> {
         .filter(move |choice| seen.insert(&choice.value))
 }
 
-/// A single-line input, returning the placeholder when nothing was typed.
-fn text_input(title: &str, help: Option<&str>, placeholder: &str) -> Result<String, EvalError> {
-    let mut input = Input::new(title);
-    if let Some(help) = help {
-        input = input.description(help);
-    }
-    if !placeholder.is_empty() {
-        input = input.placeholder(placeholder);
+/// A single-line input, accepting the ghost default when nothing was typed.
+fn text_input(title: &str, help: Option<&str>, default_text: &str) -> Result<String, EvalError> {
+    let mut input = Input::<String>::with_theme(&PROMPT_THEME)
+        .with_prompt(title)
+        .with_help(help.unwrap_or_default())
+        .layout(prompt_layout())
+        .allow_empty(true);
+    if !default_text.is_empty() {
+        input = input.default(default_text.to_string());
     }
 
-    let text = input.run().map_err(cancelled)?;
+    let text = input
+        .interact_on(&Term::buffered_stderr())
+        .map_err(cancelled)?;
     Ok(if text.trim().is_empty() {
-        // `demand` shows the placeholder but does not return it, so an empty
-        // submission has to be mapped back to the default here. Without this,
-        // pressing Enter on a pre-filled prompt would answer with "".
-        placeholder.to_string()
+        // Choisir handles empty input; keep git-tpl's additional rule that
+        // whitespace-only submission also accepts the displayed default.
+        default_text.to_string()
     } else {
         text
     })
 }
 
-/// Treat an interrupted read as a clean cancellation.
-///
-/// `demand` reports Ctrl-C and Esc as `ErrorKind::Interrupted`. Surfacing that
-/// as an I/O error would print a page of diagnostics for what is simply the
-/// user changing their mind.
-fn cancelled(_error: std::io::Error) -> EvalError {
+/// Keep terminal failures at the same cancellation boundary as the old frontend.
+fn cancelled(_error: impl std::fmt::Display) -> EvalError {
     EvalError::Cancelled
+}
+
+fn search(question: &Question) -> SearchMode {
+    if question.fuzzy {
+        SearchMode::Fuzzy
+    } else {
+        SearchMode::Typeahead
+    }
 }
 
 /// Confirms a template's network data sources on a terminal.
@@ -283,23 +321,28 @@ impl TrustGate for Confirmer {
                 SourceKind::Git => ("Clone", "Clone it"),
                 _ => ("Fetch", "Fetch it"),
             };
-            let choice = Select::new(format!(
-                "{question} {}?",
-                crate::theme::inline_code(&self.0, &request.name)
-            ))
-            .description(&request.source)
-            .option(DemandOption::new("fetch").label(label))
-            .option(
-                DemandOption::new("skip").label("Skip it — the render will fail if it is needed"),
-            )
-            .option(DemandOption::new("abort").label("Abort"))
-            .run()
-            .map_err(|_| DataError::Cancelled)?;
+            // None is the explicit Abort action; a cancelled interaction also
+            // aborts, never granting consent or silently skipping a source.
+            let choice = Select::new()
+                .with_theme(&PROMPT_THEME)
+                .with_prompt(format!(
+                    "{question} {}?",
+                    crate::theme::inline_code(&self.0, &request.name)
+                ))
+                .with_help(&request.source)
+                .layout(prompt_layout())
+                .item(Some(Decision::Allow), label)
+                .item(
+                    Some(Decision::Skip),
+                    "Skip it — the render will fail if it is needed",
+                )
+                .item(None, "Abort")
+                .interact_on(&Term::buffered_stderr())
+                .map_err(|_| DataError::Cancelled)?;
 
             match choice {
-                "fetch" => decisions.insert(request.name.clone(), Decision::Allow),
-                "skip" => decisions.insert(request.name.clone(), Decision::Skip),
-                _ => return Err(DataError::Cancelled),
+                Some(decision) => decisions.insert(request.name.clone(), decision),
+                None => return Err(DataError::Cancelled),
             };
         }
 
@@ -330,17 +373,20 @@ impl Unsubstituter for Reverser {
         // here is the question, which cannot be asked without a terminal.
         eprint!("{}", crate::theme::reversal(&self.0, proposal));
 
-        let taken = Confirm::new("Send this line upstream?")
-            .description(
+        let taken = Confirm::with_theme(&PROMPT_THEME)
+            .with_prompt("Send this line upstream?")
+            .with_help(
                 "It renders back to your file exactly. Whether it is right for every other \
                  project is what only you can say.",
             )
-            .affirmative("yes")
-            .negative("no")
-            .run()
-            // Ctrl-C at this prompt is a refusal, not an error. The command
-            // refuses the file and says why, which is where the user was
-            // heading anyway.
+            .layout(prompt_layout())
+            // Demand's implicit default was affirmative; preserve Enter's meaning.
+            .default(true)
+            .interact_on_opt(&Term::stderr())
+            // Escape, Ctrl-C and read failures decline this proposal rather
+            // than interrupt the command before it can report the refused file.
+            .ok()
+            .flatten()
             .unwrap_or(false);
 
         if taken {
@@ -368,28 +414,26 @@ impl Picker for Chooser {
         // change visible while the choice is being made.
         eprint!("{}", crate::theme::hunks(&self.0, selection));
 
-        let mut select = MultiSelect::new(format!("Send which hunks of `{}`?", selection.path))
-            .description("Space toggles, Enter confirms. Everything is selected to begin with.");
+        let mut select = MultiSelect::new()
+            .with_theme(&PROMPT_THEME)
+            .with_prompt(format!("Send which hunks of `{}`?", selection.path))
+            .with_help("Space toggles, Enter confirms. Everything is selected to begin with.")
+            .layout(prompt_layout())
+            .page_navigation(true);
 
         for hunk in selection.hunks {
             // The index travels on the option, not a label matched back: two
             // hunks of a file can render to the same header text, and pairing
             // them up by string is how the wrong one gets dropped.
-            select = select.option(
-                DemandOption::with_label(
-                    format!(
-                        "{}  {}  +{} −{}",
-                        hunk.index + 1,
-                        hunk.header,
-                        hunk.insertions,
-                        hunk.deletions
-                    ),
-                    hunk.index,
-                )
-                // `-p` is for taking things out. Starting with nothing selected
-                // would make the safe key — Enter — mean "send nothing", which
-                // is not what anyone typed `-p` to do.
-                .selected(true),
+            select = select.item(
+                hunk.index,
+                format!(
+                    "{}  {}  +{} −{}",
+                    hunk.index + 1,
+                    hunk.header,
+                    hunk.insertions,
+                    hunk.deletions
+                ),
             );
         }
 
@@ -399,6 +443,12 @@ impl Picker for Chooser {
         // emit a patch they never approved. The reason is `cancelled`'s — a
         // page of miette for a keystroke is not a diagnostic — but the shape
         // is different, so it cannot share it.
-        select.run().ok()
+        // Defaults are option positions, while the carried values are actual
+        // hunk indices. Keep those distinct even if they currently coincide.
+        select
+            .defaults(&(0..selection.hunks.len()).collect::<Vec<_>>())
+            .interact_on_opt(&Term::buffered_stderr())
+            .ok()
+            .flatten()
     }
 }
