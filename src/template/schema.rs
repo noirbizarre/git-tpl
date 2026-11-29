@@ -168,8 +168,13 @@ fn regenerate_published_schema() {
 
 #[test]
 fn the_published_schema_matches_the_manifest_types() {
+    // Git's core.autocrlf changes checkout bytes on Windows without changing
+    // the committed artifact. Ignore only that conversion, not schema drift.
+    let published = std::fs::read_to_string(SCHEMA_PATH)
+        .expect("run mise run schema:generate")
+        .replace("\r\n", "\n");
     assert_eq!(
-        std::fs::read_to_string(SCHEMA_PATH).expect("run mise run schema:generate"),
+        published,
         generated_bytes(),
         "manifest schema changed; run mise run schema:generate"
     );
