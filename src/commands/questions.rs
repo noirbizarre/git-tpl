@@ -2,10 +2,10 @@
 //!
 //! The answer schema, without asking anything.
 //!
-//! `init --dry-run` lists question *names*, on stderr, and needs a repository
-//! and a network fetch to do it. That is enough to reassure a human and not
-//! enough to write an answers file, which is what a caller that cannot answer
-//! a prompt actually needs.
+//! `init --dry-run` previews attachment with optional destination context;
+//! `questions` exposes the detailed schema needed to prepare an answers file
+//! without answering prompts. Both can run without a project repository,
+//! and template acquisition depends on the source and cache policy.
 
 use tpl::ops::{self, OpError};
 use tpl::template::{Question, is_expression};
