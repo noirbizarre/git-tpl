@@ -1,5 +1,7 @@
 //! Question definitions.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use super::{Choice, Value};
@@ -176,6 +178,11 @@ pub struct Question {
     /// serialise data into.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub choices_from: Option<String>,
+
+    /// Historical saved choice values mapped directly to current values.
+    /// Presence is retained so an empty declaration on another kind is still rejected.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub legacy: Option<BTreeMap<String, String>>,
 
     /// Inclusive minimum number of selections for a `multi_choice` question.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -386,6 +393,7 @@ mod tests {
             default_when_skipped: false,
             choices: None,
             choices_from: None,
+            legacy: None,
             fuzzy: false,
             default_from: None,
             pattern: None,
@@ -423,6 +431,7 @@ mod tests {
             default_when_skipped: false,
             choices: None,
             choices_from: None,
+            legacy: None,
             fuzzy: false,
             default_from: default_from.map(str::to_string),
             pattern: None,
@@ -461,6 +470,7 @@ mod tests {
             default_when_skipped: false,
             choices: None,
             choices_from: None,
+            legacy: None,
             fuzzy: false,
             default_from: None,
             pattern: pattern.map(str::to_string),

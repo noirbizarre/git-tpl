@@ -96,6 +96,22 @@ This exception applies only to saved answers replayed by update and its shared p
 Answer files remain strictly typed, and CLI `list` answers still require JSON arrays.
 Template switching retains its compatible-candidate fallback rules.
 
+## Migrating saved choices
+
+A template can declare [`legacy`](../templates/questions.md#renaming-saved-choice-values)
+on `choice` and `multi_choice` questions to rename saved choice values automatically.
+For example, `legacy = { mit = "MIT" }` translates the recorded value `"mit"` to `"MIT"`.
+Multi-choice answers translate elementwise, preserving order and duplicates.
+Any recorded comma-separated string conversion happens first.
+
+The translated values must satisfy the current choices and selection bounds.
+Successful updates save them as unstaged edits in `.config/git.tpl.toml`,
+even when no new rendered commit is needed.
+`--dry-run` and dirty `diff`/`show` previews use the same translation without saving it.
+Validation failures preserve configuration and the rendered ref.
+Explicit CLI and answer-file overrides must use current values; template switch candidates keep their existing rules.
+These maps belong to the current question schema and do not require history-discovered migration files.
+
 ## One-shot files
 
 Templates can initialize user-owned assets with [`[files]`](../templates/format.md#files).

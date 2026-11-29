@@ -68,3 +68,4 @@ explains the code that existed.
 | [057](057-os-user-prompt-seeds.md) | The OS login name may seed an interactive prompt |
 | [058](058-reviewed-template-conveniences.md) | Selected template conveniences are admitted by review |
 | [059](059-interactive-choice-search.md) | Choice search is a presentation hint, with typeahead by default and opt-in fuzzy matching |
+| [060](060-legacy-choice-values.md) | Migrate recorded choice values through direct, question-level legacy maps |

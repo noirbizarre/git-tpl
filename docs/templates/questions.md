@@ -27,6 +27,7 @@ help = "Used for the package name and the README title"
 | `default_when_skipped` | boolean | Inject `default` into the context even when `when` is false. |
 | `choices` | array | The offered choices, for `choice` and `multi_choice`. |
 | `choices_from` | string | A reference to a list, instead of `choices`. |
+| `legacy` | table | Old saved choice values mapped directly to current values. Choice kinds only. |
 | `min_choices` | integer | Inclusive minimum selections for `multi_choice`, defaulting to zero. |
 | `max_choices` | integer | Inclusive maximum selections for `multi_choice`, unlimited when omitted. |
 | `default_from` | string | The *prompt default*: `git:<key>`, or an expression over the seed namespaces below. |
@@ -35,6 +36,36 @@ help = "Used for the package name and the README title"
 | `message` | string | What to say when `pattern` rejects an answer. |
 | `item_pattern` | string | A regular expression each string in a `list` answer must match. |
 | `item_message` | string | What to say when `item_pattern` rejects an item. |
+
+## Renaming saved choice values
+
+When retiring a choice value, declare its replacement on the question:
+
+```toml
+[questions.license]
+type = "choice"
+choices = ["MIT", "Apache-2.0"]
+legacy = { mit = "MIT", apache = "Apache-2.0" }
+```
+
+`update` translates recorded answers before validation and rendering,
+then saves the current values in `.config/git.tpl.toml` as an unstaged edit.
+For `multi_choice`, each selected value is translated, preserving order and duplicates.
+Recorded comma-separated strings are converted to arrays before translation.
+Several old values can map to the same current value; selection bounds still count distinct values.
+Matching is exact, and maps refer to choice values, not display labels or question names.
+Explicit CLI/file answers, defaults and prompts must already use current values.
+
+Map every supported historical spelling directly to its current value so users can skip template releases.
+Chains, cycles, self-maps, and legacy sources still offered as choices are rejected.
+Literal choices must include every target.
+With `choices_from`, unused targets may be filtered out, but any translated answer must be currently offered.
+Inactive questions and empty dynamic catalogues retain their normal skipping behavior.
+An inherited question override replaces the whole declaration, including `legacy`.
+
+Dry runs and dirty previews perform the same translation without saving configuration.
+Failed validation leaves configuration and the rendered ref unchanged.
+See [updating saved choices](../usage/update.md#migrating-saved-choices).
 
 ## Types
 

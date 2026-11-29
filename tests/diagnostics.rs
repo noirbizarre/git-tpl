@@ -134,6 +134,7 @@ const DOCUMENTED: &[&str] = &[
     "tpl::eval::invalid_choice",
     "tpl::eval::invalid_list",
     "tpl::eval::item_count",
+    "tpl::eval::legacy_source_offered",
     "tpl::eval::numeric_bound",
     "tpl::eval::pattern_mismatch",
     "tpl::eval::string_length",
