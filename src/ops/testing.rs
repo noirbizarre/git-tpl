@@ -3176,8 +3176,8 @@ fn parse_shard(spec: &str) -> Result<(usize, usize), TestingError> {
 /// Select this shard's cases out of every case `discover` and the positional
 /// filter already narrowed down to.
 ///
-/// `durations` drives a balanced split when present and non-empty; `None` or
-/// empty falls back to a deterministic split by count, in the same order
+/// `durations` drives a balanced split when selected cases have positive recorded
+/// weight; otherwise fall back to a deterministic split by count, in the same order
 /// `discover` already sorted them into. See ADR-036.
 ///
 /// Returns the selected cases, in `cases`' own original order (never
@@ -3194,7 +3194,13 @@ fn shard_cases(
         return (cases, false);
     }
 
-    let balanced = durations.is_some_and(|durations| !durations.is_empty());
+    // Zero-millisecond cases and stale timing files carry no balancing information.
+    // Without this fallback every equal-zero case would enter the first bucket.
+    let balanced = durations.is_some_and(|durations| {
+        cases
+            .iter()
+            .any(|case| durations.get(&case.name).is_some_and(|weight| *weight > 0))
+    });
 
     let bucket_of: BTreeMap<String, usize> = if balanced {
         // pytest-split's `least_duration`: known durations descending,

@@ -633,6 +633,8 @@ snapshots changes — while timing each case, then writes `tests/__timings__/dur
 already there. Commit that file to the template repository; a later `--shard` reads it back and bin-packs the
 split so every shard finishes in about the same time, rather than merely getting the same number of cases. A case
 missing from the file (new, or never measured) is weighted at the mean of the ones that are.
+If no selected case has a positive recorded duration, the split falls back to count,
+including when timings are all zero milliseconds or name only cases outside the selection.
 
 `--record-durations` conflicts with `--shard` — recording from a partial run would corrupt the file with timings
 for only some of the suite — and with `--write`, which does not run a case at all and so has nothing real to time.
