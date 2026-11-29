@@ -66,7 +66,7 @@ ci = true
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `source` | string | *required* | Any Git URL, or a local path. |
-| `ref` | string | the remote's default branch | Branch, tag or commit SHA. |
+| `ref` | string | local source: checked-out branch/HEAD; URL: remote default branch | Branch, tag or commit SHA. |
 | `id` | string | derived from `source` | The template identity. Determines the ref name. |
 | `root` | string | from the manifest | Override the rendered subdirectory. |
 
