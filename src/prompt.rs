@@ -1,10 +1,12 @@
-//! Choisir selections/confirmations and dialoguer input with one shared theme.
+//! Choisir questions, selections and confirmations with one shared theme.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use choisir::{Confirm, MultiSelect, SearchMode, Select, theme::MinimalTheme};
+use choisir::{
+    Confirm, ConfirmPosition, DescriptionPosition, Input, MultiSelect, PromptLayout, SearchMode,
+    Select, theme::MinimalTheme,
+};
 use console::Term;
-use dialoguer::Input;
 use tpl::data::{DataError, Decision, RemoteRequest, SourceKind, TrustGate};
 use tpl::eval::{EvalError, Prompter};
 use tpl::ops::{Picker, Proposal, Selection, Unsubstituter, Verdict};
@@ -12,9 +14,20 @@ use tpl::ops::{Picker, Proposal, Selection, Unsubstituter, Verdict};
 use crate::theme::Theme;
 use tpl::template::{Choice, Question, QuestionKind, Value};
 
-// Share choisir's preset with dialoguer too, so moving between text, selection
-// and confirmation prompts does not change the question/answer presentation.
+// Keep question and answer presentation consistent across every prompt kind.
 static PROMPT_THEME: MinimalTheme = MinimalTheme::new();
+
+fn prompt_layout() -> PromptLayout {
+    PromptLayout {
+        // Preserve label-only search while keeping each option's explanation
+        // beside its label rather than spending a second terminal row on it.
+        description_position: DescriptionPosition::Inline,
+        // The controls belong below the heading, including for confirmations
+        // without help, so they never compete with the question for one row.
+        confirm_position: ConfirmPosition::Below,
+        ..PromptLayout::default()
+    }
+}
 
 /// Asks questions on a terminal.
 pub struct Interactive;
@@ -41,9 +54,10 @@ impl Prompter for Interactive {
 
         match question.kind {
             QuestionKind::Boolean => {
-                show_help(help);
                 let answer = Confirm::with_theme(&PROMPT_THEME)
                     .with_prompt(title)
+                    .with_help(help.unwrap_or_default())
+                    .layout(prompt_layout())
                     .default(matches!(default, Some(Value::Bool(true))))
                     .interact_on_opt(&Term::stderr())
                     .map_err(cancelled)?
@@ -53,10 +67,12 @@ impl Prompter for Interactive {
 
             QuestionKind::Choice => {
                 let options = choices.unwrap_or_default();
-                show_help(help);
                 let mut select = Select::new()
                     .with_theme(&PROMPT_THEME)
                     .with_prompt(title)
+                    .with_help(help.unwrap_or_default())
+                    .layout(prompt_layout())
+                    .page_navigation(true)
                     .search(search(question));
                 for (index, choice) in distinct_choices(options).enumerate() {
                     let value = Value::String(choice.value.clone());
@@ -83,10 +99,12 @@ impl Prompter for Interactive {
                     _ => &[],
                 };
 
-                show_help(help);
                 let mut select = MultiSelect::new()
                     .with_theme(&PROMPT_THEME)
                     .with_prompt(title)
+                    .with_help(help.unwrap_or_default())
+                    .layout(prompt_layout())
+                    .page_navigation(true)
                     .search(search(question));
                 if let Some(min) = question.min_choices {
                     select = select.min(min);
@@ -172,9 +190,9 @@ impl Prompter for Interactive {
             }
 
             QuestionKind::Integer | QuestionKind::Float => {
-                let placeholder = default.map(ToString::to_string).unwrap_or_default();
+                let default_text = default.map(ToString::to_string).unwrap_or_default();
                 loop {
-                    let text = text_input(title, help, &placeholder)?;
+                    let text = text_input(title, help, &default_text)?;
                     match Value::parse_as(&text, question.kind.type_name()) {
                         Ok(value) => match tpl::eval::validate_value(name, question, &value) {
                             Ok(()) => return Ok(value),
@@ -188,10 +206,10 @@ impl Prompter for Interactive {
             }
 
             QuestionKind::String => {
-                let placeholder = default.map(ToString::to_string).unwrap_or_default();
+                let default_text = default.map(ToString::to_string).unwrap_or_default();
 
                 loop {
-                    let value = Value::String(text_input(title, help, &placeholder)?);
+                    let value = Value::String(text_input(title, help, &default_text)?);
                     // Validate after whitespace/default normalization so the
                     // effective answer, not merely the typed text, is checked.
                     match tpl::eval::validate_value(name, question, &value) {
@@ -214,21 +232,24 @@ fn distinct_choices(choices: &[Choice]) -> impl Iterator<Item = &Choice> {
         .filter(move |choice| seen.insert(&choice.value))
 }
 
-/// A single-line input, returning the placeholder when nothing was typed.
-fn text_input(title: &str, help: Option<&str>, placeholder: &str) -> Result<String, EvalError> {
-    show_help(help);
+/// A single-line input, accepting the ghost default when nothing was typed.
+fn text_input(title: &str, help: Option<&str>, default_text: &str) -> Result<String, EvalError> {
     let mut input = Input::<String>::with_theme(&PROMPT_THEME)
         .with_prompt(title)
+        .with_help(help.unwrap_or_default())
+        .layout(prompt_layout())
         .allow_empty(true);
-    if !placeholder.is_empty() {
-        input = input.default(placeholder.to_string());
+    if !default_text.is_empty() {
+        input = input.default(default_text.to_string());
     }
 
-    let text = input.interact_text_on(&Term::stderr()).map_err(cancelled)?;
+    let text = input
+        .interact_on(&Term::buffered_stderr())
+        .map_err(cancelled)?;
     Ok(if text.trim().is_empty() {
-        // Dialoguer handles empty input; keep git-tpl's additional rule that
+        // Choisir handles empty input; keep git-tpl's additional rule that
         // whitespace-only submission also accepts the displayed default.
-        placeholder.to_string()
+        default_text.to_string()
     } else {
         text
     })
@@ -244,14 +265,6 @@ fn search(question: &Question) -> SearchMode {
         SearchMode::Fuzzy
     } else {
         SearchMode::Typeahead
-    }
-}
-
-/// Choisir has per-item descriptions but no prompt description yet. Keep the
-/// complete explanation outside its truncated, redrawn frame during this trial.
-fn show_help(help: Option<&str>) {
-    if let Some(help) = help {
-        eprintln!("  {help}");
     }
 }
 
@@ -308,7 +321,6 @@ impl TrustGate for Confirmer {
                 SourceKind::Git => ("Clone", "Clone it"),
                 _ => ("Fetch", "Fetch it"),
             };
-            show_help(Some(&request.source));
             // None is the explicit Abort action; a cancelled interaction also
             // aborts, never granting consent or silently skipping a source.
             let choice = Select::new()
@@ -317,6 +329,8 @@ impl TrustGate for Confirmer {
                     "{question} {}?",
                     crate::theme::inline_code(&self.0, &request.name)
                 ))
+                .with_help(&request.source)
+                .layout(prompt_layout())
                 .item(Some(Decision::Allow), label)
                 .item(
                     Some(Decision::Skip),
@@ -359,12 +373,13 @@ impl Unsubstituter for Reverser {
         // here is the question, which cannot be asked without a terminal.
         eprint!("{}", crate::theme::reversal(&self.0, proposal));
 
-        show_help(Some(
-            "It renders back to your file exactly. Whether it is right for every other \
-                  project is what only you can say.",
-        ));
         let taken = Confirm::with_theme(&PROMPT_THEME)
             .with_prompt("Send this line upstream?")
+            .with_help(
+                "It renders back to your file exactly. Whether it is right for every other \
+                 project is what only you can say.",
+            )
+            .layout(prompt_layout())
             // Demand's implicit default was affirmative; preserve Enter's meaning.
             .default(true)
             .interact_on_opt(&Term::stderr())
@@ -399,12 +414,12 @@ impl Picker for Chooser {
         // change visible while the choice is being made.
         eprint!("{}", crate::theme::hunks(&self.0, selection));
 
-        show_help(Some(
-            "Space toggles, Enter confirms. Everything is selected to begin with.",
-        ));
         let mut select = MultiSelect::new()
             .with_theme(&PROMPT_THEME)
-            .with_prompt(format!("Send which hunks of `{}`?", selection.path));
+            .with_prompt(format!("Send which hunks of `{}`?", selection.path))
+            .with_help("Space toggles, Enter confirms. Everything is selected to begin with.")
+            .layout(prompt_layout())
+            .page_navigation(true);
 
         for hunk in selection.hunks {
             // The index travels on the option, not a label matched back: two

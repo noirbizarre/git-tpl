@@ -1,114 +1,106 @@
 # Choisir integration
 
-git-tpl uses the published choisir 0.1.0 crate with its `fuzzy` feature.
-Choisir supplies selections and confirmations, dialoguer supplies text input, and console supplies terminal primitives.
-Every widget uses choisir's `MinimalTheme`, including dialoguer's input prompts.
-Console's stderr color policy keeps that shared presentation consistent with `--color`.
+git-tpl uses the published choisir 0.3.0 crate with its `fuzzy` feature.
+Choisir supplies text input, selections and confirmations; console supplies terminal primitives.
+Every widget shares choisir's `MinimalTheme` and a `PromptLayout` configured for inline option descriptions.
+Confirmation controls always appear below the heading, including when the question has no help.
+Console's stderr color policy keeps the presentation consistent with `--color`.
+Dialoguer remains an implementation dependency of choisir rather than a direct git-tpl dependency.
 
-## Try it
+## Prompt presentation
+
+Question help is structured metadata supplied through `with_help`.
+It appears dimmed beside the question with a ` - ` separator and is omitted from accepted summaries.
+Text entry automatically moves below headings with help:
+
+```text
+Crate name - Also the GitHub repository name. Lowercase, dash-separated.
+›
+```
+
+Without help, input stays compact:
+
+```text
+GitHub owner › noirbizarre
+```
+
+The default after the marker is a dimmed ghost preview outside the editable buffer.
+Enter accepts it, typing replaces it, and deleting back to empty restores it.
+git-tpl additionally treats whitespace-only submission as accepting the default.
+The effective value still passes the existing type, bounds and pattern validation before it becomes an answer.
+
+Boolean questions and backport reversal approvals put the filled Yes/No buttons on a separate row:
+
+```text
+Enable CI - Add a GitHub Actions workflow
+› [ Yes ] [ No ]
+```
+
+The brackets illustrate placement; the actual buttons retain the supplied theme's fill and focus styles.
+Without help, the question still occupies its own row above the controls.
+Accepted summaries stay compact as `Question · Yes/No` and omit help.
+The button pair stays together when it fits; very narrow terminals wrap it as needed,
+and very short terminals prioritize controls over contextual text.
+
+`DescriptionPosition::Inline` keeps each option's description beside its label, independently dimmed:
+
+```text
+Project shape ›
+   Binary only - src/main.rs and the CLI modules, no library crate
+   Library only - src/lib.rs, no binary, no CLI dependencies, no binary packaging
+ > Library + binary - A public library and a thin CLI over it
+```
+
+Descriptions remain separate from labels: substring/fuzzy matching searches labels only,
+typed values stay independent of duplicate labels, and summaries omit descriptions.
+Long descriptions are ellipsized to fit one row; headings with help can wrap.
+Critical network-consent context is still listed in full before the first consent question.
+
+Choice prompts use substring typeahead by default.
+Set `fuzzy = true` on the question for noncontiguous matching with static or data-derived lists.
+See [question search](../templates/questions.md#searching-choices-interactively).
+Consent and hunk menus keep search disabled.
+PageUp/PageDown move focus through question choices and hunk lists by the current rendered viewport,
+clamping at the first/last result rather than wrapping.
+Paging works with filtered choices without toggling checked values or changing their returned order.
+
+Other 0.3.0 improvements include style isolation during wrapping/clipping and best-effort frame cleanup on unwinding.
+Git-tpl keeps its own validation rather than adopting choisir's new Input constraints:
+their grapheme-count and whole-string regex semantics differ from the template contract.
+Description searching, Vim keys, action shortcuts and display transformations remain opt-in library features
+without a new application policy in this integration.
+
+## Cancellation and output
+
+All widget interactions use stderr, so stdout remains suitable for JSON consumers or `git am`.
+Text input and confirmations return cancellation on Escape or Ctrl-C without terminating by signal.
+For searchable selections, Escape first clears a nonempty query; Ctrl-C cancels immediately.
+Cancelling a reversal declines that proposal; cancelling hunk selection aborts the command,
+distinct from explicitly confirming an empty selection.
+
+Interactive widgets require stderr to be a terminal.
+Automation uses explicit answers, answer files, or `--defaults` rather than piping keystrokes.
+
+## Verification
 
 ```sh
 mise run build
-mise exec -- cargo test --test prompts
+mise exec -- cargo test --test prompts --test primitive_prompt --test choice_bounds
 ```
 
-Create a template with inline choices or a `choices_from` data source, then run
-`mise run cli -- render /path/to/template -o /tmp/choisir-output`.
-Choice prompts use substring typeahead by default.
-Set `fuzzy = true` on the question to try noncontiguous matching; it works for both choice kinds and both sources.
-See [question search](../templates/questions.md#searching-choices-interactively).
-
-For a terminal-driven reproduction matrix, run `mise exec -- cargo test --test prompts -- --nocapture`.
 The tests use real Git repositories and a PTY, redirect stdout independently,
 wait for prompts before sending keys, and verify terminal attributes after exit.
-They cover default and personal-seed acceptance, duplicate labels, validation/list retries,
-typeahead, fuzzy data choices, hidden checked values, color policy, consent cancellation,
-backport hunk defaults/empty selection/cancellation, reversal approval, and Ctrl-C behavior.
+They cover heading/help placement, inline descriptions, ghost-default acceptance/replacement/restoration,
+personal seeds, duplicate labels, validation and list retries, choice bounds, typeahead/fuzzy search,
+hidden checked values, page navigation, below-heading confirmations, color policy,
+consent and text cancellation, and backport selection/approval.
 Accepted hunk output is applied to the real template repository with `git am`.
-These terminal tests are Unix-only; interactive behavior on Windows still needs a terminal run.
+These terminal tests are Unix-only; Windows interactive presentation needs a terminal run.
 
-## Remaining integration gaps
-
-### Prompt-level help: missing API, workaround available
-
-`Select` and `MultiSelect` expose `item_with_description`, but no prompt-level description.
-git-tpl needs that for question `help`, network source URLs, and hunk-selection instructions.
-git-tpl prints complete help above the widget rather than dropping it or inserting newlines into the prompt.
-
-Suggested API: a description builder shared by both widgets, with sanitization,
-multiline/wrapping semantics, and height budgeting that keeps the highlighted option visible.
-This would remove the external-help workaround.
-
-Reproduction: give a choice question `help = "Explanation for the whole question"` and per-option help too.
-The per-option description belongs to the widget, while question help currently sits outside its redraw region.
-
-### Complete descriptions in narrow terminals: enhancement
-
-Choisir flattens and width-limits item descriptions.
-Long explanations can become unreadable without a way to expand or wrap them.
-Critical consent information stays fully printed outside the widget in this integration.
-Consider a wrapped or expanded-help mode with explicit height accounting when adding the description API.
-
-Reproduction: use a long choice help string in a narrow terminal and compare it with the complete question help above it.
-
-### Instance-level styling: enhancement, binary workaround verified
-
-A supplied dialoguer theme does not control every choisir-owned footer/error style.
-git-tpl synchronizes console's stderr color setting once at startup with its resolved `--color` policy.
-PTY tests verify `--color never` emits no SGR styles and `--color always` emits them without polluting stdout.
-
-An instance-level policy would let consumers style widgets independently without changing process-global settings,
-particularly when passing a terminal other than stderr.
-This is an API-control enhancement rather than a current git-tpl blocker.
-
-### Already supported and verified
-
-- Owned typed values independent of duplicate labels.
-- Per-item help, explicit single-selection default and multiple preselected positions.
-- Typeahead and optional fuzzy matching, including data-derived lists.
-- Checked values surviving filtering and extraction in original input order.
-- Escape clearing a query before cancelling, and Ctrl-C returning cancellation immediately.
-- A confirmed empty multi-selection distinct from cancellation.
-- Explicit stderr terminal injection, clean stdout, cursor restoration and restored terminal attributes.
-- Arrow-enabled confirmations with Enter/default acceptance, Y/N shortcuts, and clean Escape/Ctrl-C cancellation.
-- A shared `MinimalTheme` for choisir selections/confirmations and dialoguer input.
-
-Search stays disabled for three-action consent menus and backport hunk menus.
-
-## Dialoguer cancellation blocker
-
-This affects only text input, which still uses dialoguer.
-Dialoguer 0.12 uses console's ordinary key reads, which restore terminal attributes and raise SIGINT on Unix for Ctrl-C.
-With the normal process signal disposition, git-tpl terminates before its adapter can map the result.
-
-The PTY characterization test
-`dialoguer_text_ctrl_c_currently_terminates_instead_of_returning_to_the_adapter`
-verifies that text input exits by signal with no structured `tpl::eval::cancelled` JSON result.
-
-Choisir confirmations resolve the earlier reversal-confirmation limitation:
-Escape and Ctrl-C now decline a proposal cleanly, and Enter preserves demand's affirmative default.
-Boolean questions likewise return typed cancellation on Escape or Ctrl-C and support arrow-key navigation.
-Text input ignores Escape; use Ctrl-C to interrupt it.
-Choisir's raw-key selection and confirmation paths handle Ctrl-C correctly and restore the cursor.
-
-Before treating the migration as behavior-compatible, resolve cancellation in dialoguer or its integration.
-A raw-key/optional-cancellation path upstream would avoid process-global signal handling or a custom input implementation.
-The characterization assertions document the current blocker, not a permanent desired behavior;
-replace them with typed-cancellation assertions when it is fixed.
-
-## Intentional compatibility differences
-
-Interactive widgets require stderr to be a terminal.
-Demand's line-oriented fallback for redirected input/output is no longer used.
-Stdout can still be redirected to JSON consumers or `git am`; prompts remain on stderr.
-Automation should use explicit answers, answer files, or `--defaults`.
-Selection search adds keys and makes the first Escape clear a nonempty query.
-For multi-choice questions Space toggles rather than entering a query space, and descriptions are not searched.
-
-## Published dependency
-
-```toml
-choisir = { version = "0.1.0", features = ["fuzzy"] }
-```
-
-`Cargo.lock` records the registry source and checksum; builds no longer require a local choisir checkout.
+Choisir 0.2.0 resolves the initial integration's prompt-help, inline-description and ghost-input requests
+([#1](https://github.com/noirbizarre/choisir/issues/1),
+[#5](https://github.com/noirbizarre/choisir/issues/5),
+[#6](https://github.com/noirbizarre/choisir/issues/6)),
+including the former signal-based text-cancellation limitation.
+Choisir 0.3.0 adds the requested below-heading confirmation controls
+([#8](https://github.com/noirbizarre/choisir/issues/8)) and opt-in page navigation used here.

@@ -133,7 +133,7 @@ pub struct Question {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
 
-    /// An explanation printed above the prompt.
+    /// An explanation shown beside the question, above text entry when present.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub help: Option<String>,
 

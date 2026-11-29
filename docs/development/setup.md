@@ -121,12 +121,12 @@ src/
 ├── cli.rs           argument types only
 ├── report.rs        the --json envelope, success and failure
 ├── theme.rs         formatting helpers that return String
-├── prompt.rs        choisir selections/confirmations and dialoguer input
+├── prompt.rs        choisir terminal prompts
 └── commands/        one module per subcommand
 ```
 
 The [choisir integration](choisir-integration.md) uses the published crate and its shared `MinimalTheme`.
-That page records remaining gaps and terminal checks for selections, confirmations and dialoguer input.
+That page records help layouts, ghost defaults and terminal checks for text input, selections and confirmations.
 
 `ops/` holds one *function* per command in `mod.rs` — `init`, `update`, `status`, `diff`, `merge`, `fetch`, `push`,
 `lint`, `questions` and the rest — and separate command orchestration files such as `backport` and `testing`.

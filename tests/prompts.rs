@@ -25,10 +25,14 @@ struct Terminal {
 
 impl Terminal {
     fn start(world: &World, args: &[&str]) -> Self {
+        Self::sized(world, args, 24, 80)
+    }
+
+    fn sized(world: &World, args: &[&str], rows: u16, cols: u16) -> Self {
         let pair = portable_pty::native_pty_system()
             .openpty(portable_pty::PtySize {
-                rows: 24,
-                cols: 80,
+                rows,
+                cols,
                 pixel_width: 0,
                 pixel_height: 0,
             })
@@ -105,10 +109,10 @@ impl Terminal {
     }
 
     fn send(&mut self, bytes: &[u8]) {
-        if bytes == b"\x03" {
+        if bytes == b"\x03" || bytes == b"\x7f" {
             // Console restores cooked mode between individual reads. Sending
-            // Ctrl-C during a redraw would signal the PTY's process group,
-            // bypassing the library's raw-key handling and testing a race.
+            // Ctrl-C or Backspace during a redraw would let the PTY signal or
+            // erase input itself, bypassing the widget and testing a race.
             let deadline = Instant::now() + Duration::from_secs(5);
             while format!("{:?}", self.master.get_termios()) == self.termios {
                 assert!(
@@ -181,6 +185,33 @@ fn render(world: &World, color: &str) -> Terminal {
     )
 }
 
+fn plain_transcript(text: &str) -> String {
+    // CRLF transport and nonbreaking button padding are terminal details;
+    // layout assertions care about physical rows and readable content.
+    console::strip_ansi_codes(text)
+        .replace('\r', "")
+        .replace('\u{a0}', " ")
+}
+
+fn assert_confirmation_below(transcript: &str, question: &str) {
+    assert!(
+        !transcript.contains('\u{1e}'),
+        "layout boundary leaked: {transcript:?}"
+    );
+    let plain = plain_transcript(transcript);
+    let start = plain.find(question).expect("question heading");
+    let rows: Vec<_> = plain[start..].lines().collect();
+    let controls = rows
+        .iter()
+        .position(|line| line.starts_with('›'))
+        .expect("controls row");
+    assert!(controls > 0, "controls must follow the heading: {plain}");
+    assert!(
+        rows[controls].contains("Yes") && rows[controls].contains("No"),
+        "{plain}"
+    );
+}
+
 #[test]
 fn duplicate_labels_keep_the_default_value_and_prompt_help_stays_off_stdout() {
     let world = World::with_template(
@@ -193,6 +224,12 @@ fn duplicate_labels_keep_the_default_value_and_prompt_help_stays_off_stdout() {
     let (status, stderr, stdout) = terminal.finish();
     assert!(status.success(), "{stderr}");
     assert_eq!(world.project.read("rendered/answer"), "b");
+    assert!(
+        stderr.contains("Pick label - Full question explanation ›"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("Same - First option"), "{stderr}");
+    assert!(stderr.contains("Same - Second option"), "{stderr}");
     serde_json::from_str::<serde_json::Value>(&stdout).expect("uncontaminated JSON");
     assert!(
         !regex::Regex::new(r"\x1b\[[0-9;]*m")
@@ -242,7 +279,7 @@ fn typeahead_filters_values_and_fuzzy_search_also_works_for_data_driven_choices(
 #[test]
 fn filtering_keeps_hidden_checked_items_in_original_order() {
     let world = World::with_template(
-        "name = 'multi'\n[questions.pick]\ntype = 'multi_choice'\nchoices = ['alpha','beta','gamma']\ndefault = ['gamma','alpha']\n",
+        "name = 'multi'\n[questions.pick]\ntype = 'multi_choice'\nchoices = [{value='alpha',help='First help'},'beta',{value='gamma',help='Last help'}]\ndefault = ['gamma','alpha']\n",
         &[("answer.jinja", "{{ pick | join(',') }}")],
     );
     let mut terminal = render(&world, "never");
@@ -250,11 +287,13 @@ fn filtering_keeps_hidden_checked_items_in_original_order() {
     let (status, stderr, _) = terminal.finish();
     assert!(status.success(), "{stderr}");
     assert_eq!(world.project.read("rendered/answer"), "alpha,beta,gamma");
+    assert!(stderr.contains("alpha - First help"), "{stderr}");
+    assert!(stderr.contains("gamma - Last help"), "{stderr}");
 }
 
 #[test]
 fn resizing_a_narrow_terminal_keeps_typed_unicode_choices_and_complete_prompt_help() {
-    let help = "The complete question explanation remains available above the height-limited selection widget.";
+    let help = "Question help stays with its heading.";
     let world = World::with_template(
         &format!(
             "name = 'resize'\n[questions.pick]\ntype = 'choice'\nhelp = '{help}'\nchoices = [{{value='a',label='café 🌍'}},{{value='b',label='日本語 🌱'}}]\ndefault = 'b'\n"
@@ -385,16 +424,17 @@ fn personal_seeds_and_boolean_defaults_are_accepted_only_after_prompting() {
     );
     world.project.user_config("[defaults]\nname = 'personal'\n");
     let mut terminal = render(&world, "never");
-    terminal.answer("Seeded name [personal]", b"\r");
+    terminal.answer("Seeded name › personal", b"\r");
     terminal.answer("Enable feature", b"\r");
     let (status, stderr, _) = terminal.finish();
     assert!(status.success(), "{stderr}");
     assert_eq!(world.project.read("rendered/answer"), "personal:True");
-    // The same preset must reach dialoguer's Input and choisir's Confirm,
+    // The same preset must reach choisir's Input and Confirm,
     // including the answered state rather than only the pending question.
-    assert!(stderr.contains("Seeded name [personal] ›"), "{stderr}");
+    assert!(stderr.contains("Seeded name › personal"), "{stderr}");
+    assert!(!stderr.contains("[personal]"), "{stderr}");
     assert!(stderr.contains("Seeded name · personal"), "{stderr}");
-    assert!(stderr.contains("Enable feature ›"), "{stderr}");
+    assert_confirmation_below(&stderr, "Enable feature");
     assert!(stderr.contains("Enable feature · Yes"), "{stderr}");
 }
 
@@ -426,6 +466,7 @@ fn reversal_confirmation_preserves_enter_acceptance_and_cancellation_decline() {
         let mut terminal = Terminal::start(&world, &["--color", "never", "backport"]);
         terminal.answer("Send this line upstream?", input);
         let (status, stderr, stdout) = terminal.finish();
+        assert_confirmation_below(&stderr, "Send this line upstream?");
         if input == b"\r" {
             assert!(status.success(), "{stderr}");
             assert!(stdout.contains("+{{ name }} is improved"), "{stdout}");
@@ -435,6 +476,167 @@ fn reversal_confirmation_preserves_enter_acceptance_and_cancellation_decline() {
             assert!(stderr.contains("substituted_region"), "{stderr}");
         }
     }
+}
+
+#[test]
+fn confirmations_put_controls_below_help_and_keep_defaults_and_shortcuts() {
+    let sgr = regex::Regex::new(r"\x1b\[[0-9;]*m").unwrap();
+    for (default, input, expected, color) in [
+        (true, b"\r".as_slice(), "True", "always"),
+        (false, b"\r".as_slice(), "False", "never"),
+        (false, b"y".as_slice(), "True", "never"),
+        (true, b"n".as_slice(), "False", "always"),
+    ] {
+        let world = World::with_template(
+            &format!(
+                "name = 'below'\n[questions.enabled]\ntype = 'boolean'\nprompt = 'Enable CI'\nhelp = 'Add workflow'\ndefault = {default}\n"
+            ),
+            &[("answer.jinja", "{{ enabled }}")],
+        );
+        let mut terminal = render(&world, color);
+        terminal.answer("Esc", input);
+        let (status, stderr, stdout) = terminal.finish();
+        assert!(status.success(), "{stderr}");
+        assert_eq!(world.project.read("rendered/answer"), expected);
+        assert_confirmation_below(&stderr, "Enable CI");
+        let plain = plain_transcript(&stderr);
+        assert!(plain.contains("Enable CI - Add workflow\n›"), "{plain}");
+        assert!(
+            !plain.contains("Add workflow ·"),
+            "help repeated in summary: {plain}"
+        );
+        assert_eq!(sgr.is_match(&stderr), color == "always", "{stderr:?}");
+        serde_json::from_str::<serde_json::Value>(&stdout).expect("uncontaminated JSON");
+    }
+}
+
+#[test]
+fn wrapped_confirmation_headings_remain_answerable_after_resize() {
+    let world = World::with_template(
+        "name = 'wrapped'\n[questions.enabled]\ntype = 'boolean'\nprompt = 'Enable CI'\nhelp = 'Build café and 日本語 packages in a workflow'\ndefault = true\n",
+        &[("answer.jinja", "{{ enabled }}")],
+    );
+    let mut terminal = Terminal::sized(
+        &world,
+        &[
+            "--color",
+            "never",
+            "--json",
+            "render",
+            &world.template.source(),
+            "-o",
+            "rendered",
+        ],
+        12,
+        32,
+    );
+    terminal.expect("Esc");
+    terminal
+        .master
+        .resize(portable_pty::PtySize {
+            rows: 10,
+            cols: 36,
+            pixel_width: 0,
+            pixel_height: 0,
+        })
+        .unwrap();
+    terminal.send(b"\x1b[C");
+    terminal.expect("Esc");
+    terminal.send(b"\r");
+    let (status, stderr, stdout) = terminal.finish();
+    assert!(status.success(), "{stderr}");
+    assert_eq!(world.project.read("rendered/answer"), "False");
+    assert_confirmation_below(&stderr, "Enable CI");
+    let plain = plain_transcript(&stderr);
+    assert!(
+        plain.contains("café") && plain.contains("日本語"),
+        "{plain}"
+    );
+    assert!(plain.contains("Enable CI · No"), "{plain}");
+    serde_json::from_str::<serde_json::Value>(&stdout).expect("uncontaminated JSON");
+}
+
+#[test]
+fn choice_paging_clamps_at_endpoints_and_preserves_filtered_value_identity() {
+    let choices = (0..60)
+        .map(|index| format!("'item-{index:02}'"))
+        .collect::<Vec<_>>()
+        .join(",");
+    let world = World::with_template(
+        &format!(
+            "name = 'pages'\n[questions.pick]\ntype = 'choice'\nprompt = 'Pick item'\nchoices = [{choices}]\n"
+        ),
+        &[("answer.jinja", "{{ pick }}")],
+    );
+    let mut terminal = render(&world, "never");
+    terminal.expect("PgUp/PgDn");
+    // Repeated page jumps reach endpoints regardless of viewport height.
+    // Unlike arrows, another jump at an endpoint must not wrap around.
+    terminal.send(b"\x1b[6~\x1b[6~\x1b[6~\x1b[6~\x1b[6~");
+    terminal.expect("> item-59");
+    terminal.send(b"\x1b[5~\x1b[5~\x1b[5~\x1b[5~\x1b[5~");
+    terminal.expect("> item-00");
+    terminal.send(b"item-5");
+    terminal.expect("> item-50");
+    terminal.send(b"\x1b[6~\r");
+    let (status, stderr, stdout) = terminal.finish();
+    assert!(status.success(), "{stderr}");
+    assert_eq!(world.project.read("rendered/answer"), "item-59");
+    serde_json::from_str::<serde_json::Value>(&stdout).expect("uncontaminated JSON");
+}
+
+#[test]
+fn multichoice_paging_keeps_hidden_checked_values_in_original_order() {
+    let choices = (0..60)
+        .map(|index| format!("'item-{index:02}'"))
+        .collect::<Vec<_>>()
+        .join(",");
+    let world = World::with_template(
+        &format!(
+            "name = 'pages'\n[questions.pick]\ntype = 'multi_choice'\nchoices = [{choices}]\ndefault = ['item-59','item-00']\n"
+        ),
+        &[("answer.jinja", "{{ pick | join(',') }}")],
+    );
+    let mut terminal = render(&world, "never");
+    terminal.expect("PgUp/PgDn");
+    terminal.send(b"item-3");
+    terminal.expect("item-30");
+    // Page through only the filtered values; checked items outside that
+    // viewport must survive and the newly checked value keeps catalogue order.
+    terminal.send(b"\x1b[6~ \r");
+    let (status, stderr, stdout) = terminal.finish();
+    assert!(status.success(), "{stderr}");
+    assert_eq!(
+        world.project.read("rendered/answer"),
+        "item-00,item-39,item-59"
+    );
+    serde_json::from_str::<serde_json::Value>(&stdout).expect("uncontaminated JSON");
+}
+
+#[test]
+fn hunk_paging_keeps_actual_indices_and_emits_an_applicable_patch() {
+    let original = (0..30)
+        .map(|index| format!("original-{index:02}\n{}", "unchanged\n".repeat(8)))
+        .collect::<String>();
+    let changed = original.replace("original", "changed");
+    let world = World::with_template("name = 'hunk-pages'\n", &[("notes", &original)]);
+    world.init(&[]).success();
+    world.project.write("notes", &changed);
+    let mut terminal = Terminal::start(&world, &["--color", "never", "backport", "-p"]);
+    terminal.expect("PgUp/PgDn");
+    // Invert all checked defaults, then choose the last hunk after paging.
+    terminal.send(b"\x01\x1b[6~\x1b[6~\x1b[6~ \r");
+    let (status, stderr, stdout) = terminal.finish();
+    assert!(status.success(), "{stderr}");
+    assert!(stdout.contains("+changed-29"), "{stdout}");
+    assert!(!stdout.contains("+changed-00"), "{stdout}");
+    let patch = world.dir.path().join("paged.mbox");
+    std::fs::write(&patch, stdout).unwrap();
+    world.template.repo.git(&["am", patch.to_str().unwrap()]);
+    assert_eq!(
+        world.template.repo.read("template/notes"),
+        original.replace("original-29", "changed-29")
+    );
 }
 
 fn reversal_world() -> World {
@@ -447,24 +649,56 @@ fn reversal_world() -> World {
     world
 }
 
-/// Characterize a trial blocker rather than masking it with a process-wide
-/// signal handler: text input cannot return its intended domain outcome.
-/// Replace these expectations with typed cancellation after fixing the
-/// dialoguer integration; this is not a desired public contract.
 #[test]
-fn dialoguer_text_ctrl_c_currently_terminates_instead_of_returning_to_the_adapter() {
-    let text = World::with_template(
-        "name = 'interrupt'\n[questions.name]\ntype = 'string'\nprompt = 'Interrupt text'\n",
-        &[("answer.jinja", "{{ name }}")],
+fn text_input_escape_and_ctrl_c_return_structured_cancellation() {
+    for cancel in [b"\x1b".as_slice(), b"\x03".as_slice()] {
+        let text = World::with_template(
+            "name = 'interrupt'\n[questions.name]\ntype = 'string'\nprompt = 'Interrupt text'\n",
+            &[("answer.jinja", "{{ name }}")],
+        );
+        let mut terminal = render(&text, "never");
+        terminal.answer("Interrupt text", cancel);
+        let (status, stderr, stdout) = terminal.finish();
+        assert!(!status.success(), "{stderr}");
+        assert!(status.signal().is_none(), "{status}: {stderr}");
+        let json: serde_json::Value =
+            serde_json::from_str(&stdout).expect("structured cancellation");
+        assert_eq!(json["error"]["code"], "tpl::eval::cancelled");
+        assert!(
+            stderr.contains("\x1b[?25h"),
+            "cursor not restored: {stderr:?}"
+        );
+    }
+}
+
+#[test]
+fn text_help_and_ghost_defaults_support_replacement_and_restoration() {
+    let world = World::with_template(
+        "name = 'ghosts'\n[questions.owner]\ntype = 'string'\nprompt = 'GitHub owner'\ndefault = 'noirbizarre'\n[questions.crate]\ntype = 'string'\nprompt = 'Crate name'\nhelp = 'A short name'\ndefault = 'service'\n",
+        &[("answer.jinja", "{{ owner }}:{{ crate }}")],
     );
-    let mut terminal = render(&text, "never");
-    terminal.answer("Interrupt text", b"\x03");
+    let mut terminal = render(&world, "never");
+    terminal.answer("GitHub owner › noirbizarre", b"x\r");
+    terminal.expect("Crate name - A short name");
+    terminal.answer("› service", b"x");
+    terminal.expect("› x");
+    terminal.send(b"\x7f");
+    terminal.expect("› service");
+    terminal.send(b"\r");
     let (status, stderr, stdout) = terminal.finish();
-    assert!(status.signal().is_some(), "{status}: {stderr}");
+    assert!(status.success(), "{stderr}");
+    assert_eq!(world.project.read("rendered/answer"), "x:service");
+    assert!(stderr.contains("GitHub owner · x"), "{stderr}");
+    assert!(stderr.contains("Crate name · service"), "{stderr}");
+    assert!(!stderr.contains("[noirbizarre]"), "{stderr}");
+    // PTYs may expand CRLF again; normalize transport newlines rather than
+    // couple the heading-layout assertion to the operating system's termios.
+    let plain = console::strip_ansi_codes(&stderr).replace('\r', "");
     assert!(
-        stdout.is_empty(),
-        "unexpected structured cancellation: {stdout}"
+        plain.contains("Crate name - A short name\n› service"),
+        "{plain}"
     );
+    serde_json::from_str::<serde_json::Value>(&stdout).expect("uncontaminated JSON");
 }
 
 #[test]

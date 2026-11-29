@@ -21,7 +21,7 @@ help = "Used for the package name and the README title"
 | `min_items`, `max_items` | integer | Inclusive item-count bounds for `list`. |
 | `item_min_length`, `item_max_length` | integer | Inclusive Unicode character bounds for each `list` item. |
 | `prompt` | string | Shown to the user. Defaults to the question's name. |
-| `help` | string | An explanation printed above the prompt. |
+| `help` | string | A dimmed explanation beside the question; text entry moves to the next line. |
 | `default` | any / expression | The pre-filled value. |
 | `when` | expression | Ask only if this evaluates truthy. |
 | `default_when_skipped` | boolean | Inject `default` into the context even when `when` is false. |
@@ -202,6 +202,7 @@ or `tpl::eval::invalid_list` for invalid entries.
 
 Choice and multi-choice prompts support case-insensitive substring typeahead by default.
 Type to filter labels, use Up/Down to move, and Enter to confirm.
+PageUp/PageDown jump through the current viewport of results, including filtered lists, and stop at the endpoints.
 Per-choice help is displayed but is not searched.
 Escape clears an active query first; with an empty query it cancels the prompt.
 Ctrl-C cancels a selection immediately.
@@ -234,12 +235,26 @@ Search changes presentation only: supplied answers, defaults and unattended rend
 
 Interactive prompts require a terminal on stderr; redirecting stdout remains supported.
 For automation, use `--answer`, `--answers-from`, or `--defaults` instead of piping keystrokes.
-Text input uses Ctrl-C rather than Escape to interrupt.
+Text input, selections and confirmations use choisir's shared theme.
+Escape and Ctrl-C cancel text input and confirmations cleanly, including structured cancellation under `--json`.
 Boolean confirmations support Y/N shortcuts, arrow-key selection, and Enter to accept the selected default.
-Escape and Ctrl-C cancel confirmations cleanly.
-All prompts share choisir's theme, including dialoguer's text input.
-Text input currently has a Ctrl-C diagnostic limitation;
-see the [integration report](../development/choisir-integration.md#dialoguer-cancellation-blocker).
+Their Yes/No controls always appear below the question and its help, including when help is absent.
+
+Help appears beside the question, dimmed and separated with ` - `.
+Text entry moves below a help-bearing heading, while a question without help keeps input on the same line:
+
+```text
+Crate name - Also the GitHub repository name. Lowercase, dash-separated.
+›
+
+GitHub owner › noirbizarre
+```
+
+A text default is a dimmed ghost preview after the input marker.
+Enter accepts it; typing replaces it, and deleting all typed input restores the preview.
+Whitespace-only submission also accepts the default.
+Choice descriptions appear beside their labels as `label - help`, dimmed independently of selection and search highlights.
+They remain excluded from search and accepted summaries; long descriptions are truncated to fit the terminal.
 
 ## Conditional questions
 

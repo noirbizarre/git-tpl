@@ -96,7 +96,7 @@ src/
 ├── cli.rs           argument types only
 ├── report.rs        the --json envelope, success and failure
 ├── theme.rs         formatting helpers that return String
-├── prompt.rs        choisir selections/confirmations and dialoguer input
+├── prompt.rs        choisir terminal prompts
 └── commands/        one module per subcommand
 ```
 

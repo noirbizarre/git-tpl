@@ -203,15 +203,16 @@ checksum = "fd16c4719339c4530435d38e511904438d07cce7950afa3718a84ac36c10e89e"
 
 [[package]]
 name = "choisir"
-version = "0.1.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c9cf59e245dc4e9e2a2d1bc3824b1349d0a4eda35e9276913d39cdca586c5815"
+checksum = "1ca78f98f5fded9e9cf38a088c484ac5c756e60e88ec482ea4334fd1aa734c07"
 dependencies = [
  "console",
  "dialoguer",
  "frizbee",
  "miette",
  "thiserror 2.0.21",
+ "unicode-segmentation",
 ]
 
 [[package]]
@@ -703,7 +704,6 @@ dependencies = [
  "clap_mangen",
  "console",
  "deunicode",
- "dialoguer",
  "git2",
  "hex",
  "ignore",

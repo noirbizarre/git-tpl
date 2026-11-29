@@ -61,11 +61,14 @@ fn questionnaire(declaration: &str, steps: &[(&str, &[u8])], success: bool) {
         }
     });
     let mut output = String::new();
-    for (needle, input) in steps
-        .iter()
-        .copied()
-        .chain(success.then_some(("\"ok\":true", &b""[..])))
-    {
+    for (needle, input) in steps.iter().copied().chain(std::iter::once((
+        if success {
+            "\"ok\":true"
+        } else {
+            "tpl::eval::cancelled"
+        },
+        &b""[..],
+    ))) {
         let deadline = Instant::now() + Duration::from_secs(10);
         while !output.contains(needle) {
             match receiver.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
@@ -95,7 +98,7 @@ fn questionnaire(declaration: &str, steps: &[(&str, &[u8])], success: bool) {
 }
 
 #[test]
-fn numeric_and_string_constraints_retry_invalid_input_and_invalid_placeholders() {
+fn numeric_and_string_constraints_retry_invalid_input_and_invalid_defaults() {
     for (declaration, reason, correction) in [
         (
             "type = 'integer'\nmin = 2\ndefault = 1",
@@ -166,14 +169,13 @@ fn lists_at_capacity_allow_explicit_removal_of_remaining_defaults() {
 }
 
 #[test]
-fn constraint_retry_can_be_interrupted_without_restarting_the_questionnaire() {
+fn constraint_retry_can_be_cancelled_without_restarting_the_questionnaire() {
     questionnaire(
         "type = 'integer'\nmin = 2",
         &[
             ("Constrained input", b"1\r"),
             ("`min` is 2", b""),
-            // Dialoguer text uses Ctrl-C; its current signal-based exit is
-            // characterized separately in prompts.rs and the integration report.
+            // Cancellation must reach the adapter rather than terminate by signal.
             ("Constrained input", b"\x03"),
         ],
         false,
