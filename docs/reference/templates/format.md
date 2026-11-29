@@ -272,7 +272,9 @@ A `remote` *data source* under `[data]` is an unrelated thing — an HTTP URL th
 Render independent module trees from one or more sibling repositories, tracking the exact commit resolved from a ref.
 Every declaration has `source` (local path or Git URL, optionally an expression), `ref` (branch, tag or commit),
 and `from` (the parent list question that names zero or more module IDs).
-The child has a separate answer namespace and declares `module_name` and `module_path` as its own questions.
+The child has a separate answer namespace.
+To consume the injected `module_name` and `module_path` answers, it declares them as string questions;
+undeclared injected answers are ignored rather than rejected.
 Composition supplies those two values explicitly and forwards parent answers named `version` and `memcastle`
 only when the child declares matching questions.
 Other child questions use their own defaults; parent answers are not inherited wholesale.
