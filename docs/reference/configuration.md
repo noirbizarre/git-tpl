@@ -206,7 +206,9 @@ license = "MIT"
 ```
 
 **It seeds a prompt and nothing else.** If the question is not asked — `--defaults`, `tpl.interactive false`, CI —
-this file is ignored entirely and the template's own `default` applies.
+the `[defaults]` section is ignored for answer selection and the template's own `default` applies.
+The `[shortcuts]` and `[trust]` sections remain effective according to their normal rules,
+including persistent trust authorizing declared network access without a prompt.
 Anything else would mean the same template rendered two different trees on two machines, and then an unchanged
 template would no longer produce no commit.
 It is the same rule [`default_from`](templates/questions.md#machine-seeded-defaults) already follows.
