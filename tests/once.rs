@@ -500,6 +500,14 @@ fn capture_survives_removing_the_entire_source_root_and_declaration() {
         .repo
         .write("template.toml", "name = 'once'\n");
     world.template.repo.commit_all("remove last source");
+    let before = world.project.working_state();
+    let status = tpl(&world.project, &["--json", "status"]).code(2).json();
+    assert_eq!(
+        status["availableCommit"],
+        world.template.repo.rev_parse("HEAD")
+    );
+    assert_eq!(status["templateMoved"], true);
+    assert_eq!(before, world.project.working_state());
     tpl(&world.project, &["update", "--defaults"]).success();
     assert_eq!(blob(&world, "asset"), initial);
 }

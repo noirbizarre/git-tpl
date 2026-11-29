@@ -48,6 +48,7 @@ All fields share one captured instant; accepted text becomes an answer and keeps
 `--defaults` ignores datetime seeds; supply an answer or a stable ordinary default for noninteractive use.
 Seed syntax and namespace validation remains eager, including with `--defaults`.
 `status.renderingCount` counts provenance-bearing renderings, excluding intermediate migration rename commits.
+Status uses retained one-shot output to resolve a removed source root, matching update's availability rules.
 Test shards fall back to count-based splitting when no selected case has a positive recorded duration.
 On `diff` and `show`, answer flags require `--dirty`; ordinary inspection never renders answer overrides.
 `diff --reverse` inverts the patch even on an unborn branch, where it deletes the rendering back to an empty tree.

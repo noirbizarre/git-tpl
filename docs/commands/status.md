@@ -90,6 +90,8 @@ Use `git tpl diff --dirty` for a content-sensitive merge preview without committ
 `pending` is true when the template moved, a composed child moved, or an existing rendered ref is unmerged.
 Unknown availability does not set either movement flag, so exit `0` alone does not verify freshness.
 Resolution failures, including unavailable sources or missing trust, can leave availability unknown.
+Retained one-shot output permits resolving a removed source root, just as it does during update;
+removing that root alone does not make availability unknown.
 
 For a best-effort CI check, `--quiet` suppresses the report and leaves only the exit code:
 
