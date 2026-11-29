@@ -179,6 +179,34 @@ fn hexadecimal_branches_never_supply_missing_pins_or_override_real_object_prefix
 }
 
 #[test]
+fn full_commit_pins_cannot_be_redirected_by_hexadecimal_tags() {
+    let dir = tempfile::tempdir().unwrap();
+    let parent = base(dir.path());
+    let original = parent.repo.rev_parse("HEAD");
+    parent.repo.write("template/marker", "tag target only\n");
+    parent.repo.commit_all("move parent");
+    parent.repo.git(&["tag", &original]);
+    let child = child_pinned_to(&parent, &original);
+    let scratch = Scratch::new();
+    scratch.render(&child.source()).success();
+    assert!(!scratch.out().join("marker").exists());
+
+    // Explicit tag selection still names the tag, rather than the hexadecimal object.
+    let child = child_pinned_to(&parent, &format!("refs/tags/{original}"));
+    let scratch = Scratch::new();
+    scratch.render(&child.source()).success();
+    assert!(scratch.out().join("marker").exists());
+
+    let missing = "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef";
+    parent.repo.git(&["tag", missing]);
+    let child = child_pinned_to(&parent, missing);
+    Scratch::new()
+        .render(&child.source())
+        .failure()
+        .says("could not resolve");
+}
+
+#[test]
 fn ancestor_tags_win_branch_collisions_and_noncommit_pins_are_rejected() {
     let dir = tempfile::tempdir().unwrap();
     let parent = base(dir.path());

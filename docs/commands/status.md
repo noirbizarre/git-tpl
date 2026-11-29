@@ -59,8 +59,10 @@ first. Shown only when there is one.
 
 **Remote** — the remote-tracking ref, and how the local ref compares to it.
 Only shown when a remote copy exists.
-`ahead` means you have renderings to `git tpl push`; `behind` means someone else does and you should
-`git tpl fetch`.
+`ahead` means you have renderings to `git tpl push`; `behind` means the remote-tracking rendering is ahead.
+Run `git tpl fetch` to refresh that copy, then review its provenance and ancestry before
+[conditionally fast-forwarding the local rendered ref](fetch.md).
+Fetching alone never advances your local rendered ref.
 
 **Worktree** — clean or dirty.
 `update` does not care, but `merge` does.
@@ -88,6 +90,8 @@ Use `git tpl diff --dirty` for a content-sensitive merge preview without committ
 `pending` is true when the template moved, a composed child moved, or an existing rendered ref is unmerged.
 Unknown availability does not set either movement flag, so exit `0` alone does not verify freshness.
 Resolution failures, including unavailable sources or missing trust, can leave availability unknown.
+Retained one-shot output permits resolving a removed source root, just as it does during update;
+removing that root alone does not make availability unknown.
 
 For a best-effort CI check, `--quiet` suppresses the report and leaves only the exit code:
 

@@ -202,9 +202,27 @@ fn native_diff_supports_an_unborn_head_without_updating_it() {
     tpl(&world.project, &["diff", "--exit-code"])
         .code(1)
         .says("new file mode");
-    tpl(&world.project, &["diff", "--reverse"])
+    tpl(&world.project, &["diff", "--reverse", "--exit-code"])
+        .code(1)
+        .says("deleted file mode");
+    tpl(&world.project, &["diff", "--reverse", "--name-only"])
         .success()
-        .says("No differences.");
+        .says("README.md");
+    tpl(&world.project, &["diff", "--reverse", "--stat"])
+        .success()
+        .says("deletions(-)");
+    let report = tpl(
+        &world.project,
+        &["--json", "diff", "--reverse", "--exit-code"],
+    )
+    .code(1)
+    .json();
+    let changes = report["changes"].as_array().unwrap();
+    assert!(!changes.is_empty());
+    for change in changes {
+        assert_eq!(change["kind"], "deleted");
+        assert_eq!(change["insertions"], 0);
+    }
     assert_eq!(before, world.project.working_state());
 }
 

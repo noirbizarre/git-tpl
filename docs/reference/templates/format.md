@@ -142,7 +142,7 @@ A schema-valid manifest may therefore still fail engine validation or rendering.
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `name` | string | *required* | The template's name. Used in output, and in the rendered commit subject. |
-| `description` | string | — | One line, shown when prompting. |
+| `description` | string | — | One-line summary shown by `questions` and exposed as `template.description`. |
 | `minimum_version` | string | — | Minimum git-tpl version needed to interpret this template. |
 | `root` | string | `"template"` | The subdirectory that gets rendered. |
 | `strict` | bool | `false` | Fail on an undeclared name in a rendered file, rather than rendering it to an empty string. [`git tpl lint`](../../commands/lint.md) reports the same names as warnings. |
@@ -272,7 +272,9 @@ A `remote` *data source* under `[data]` is an unrelated thing — an HTTP URL th
 Render independent module trees from one or more sibling repositories, tracking the exact commit resolved from a ref.
 Every declaration has `source` (local path or Git URL, optionally an expression), `ref` (branch, tag or commit),
 and `from` (the parent list question that names zero or more module IDs).
-The child has a separate answer namespace and declares `module_name` and `module_path` as its own questions.
+The child has a separate answer namespace.
+To consume the injected `module_name` and `module_path` answers, it declares them as string questions;
+undeclared injected answers are ignored rather than rejected.
 Composition supplies those two values explicitly and forwards parent answers named `version` and `memcastle`
 only when the child declares matching questions.
 Other child questions use their own defaults; parent answers are not inherited wholesale.
@@ -298,6 +300,8 @@ remove = ["template/.github/workflows/ci.yml.jinja"]
 Rejecting branches prevents following a parent's development branch implicitly.
 Tags remain accepted as release references, whose stability depends on upstream convention.
 Use a full commit ID to guarantee the same parent revision across resolutions.
+A full ID always selects that exact commit, even if a tag has the same hexadecimal name.
+Use `refs/tags/<name>` to explicitly select such a tag instead.
 
 A child renders on top of its parent: it may add questions, data sources, computed values and remotes, override
 any of them by name, add files, and replace files the parent renders. The rules, applied uniformly:

@@ -1,7 +1,8 @@
 //! `git tpl test`
 //!
-//! Runs the cases a template carries. No project, no ref, and — beyond
-//! `--write` recording a snapshot — nothing written anywhere.
+//! Runs the cases a template carries without attaching a project or advancing
+//! a rendered ref. Persistent recording modes write snapshots (`--write`) or
+//! timings (`--record-durations`); case commands run in disposable sandboxes.
 
 use std::io::Write as _;
 use std::time::Duration;

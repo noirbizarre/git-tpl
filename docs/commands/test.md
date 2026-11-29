@@ -33,6 +33,7 @@ There is no render-root override.
 There is no `--answer`, `--answers-from`, or `--defaults`: the case file owns its answer set.
 Unknown answer keys always fail a case.
 `--record-durations` conflicts with `--shard` and `--write`.
+Shards split evenly by count when no selected case has a positive recorded duration.
 
 ## Execution and trust
 

@@ -166,6 +166,8 @@ git tpl diff --name-only
 
 `-- <path>` and `--reverse` apply to every mode: the patch, `--stat` and `--name-only` all report the same diff,
 so they narrow and reverse alike.
+Before the first commit, the forward diff adds the rendering to an empty tree;
+`--reverse` shows the corresponding deletions back to that empty tree.
 
 ## Options
 

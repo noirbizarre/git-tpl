@@ -32,10 +32,11 @@ Preserve that rendered history: current template inputs and project configuratio
 
 Together, these inputs make rendering reproducible when all external inputs are also preserved or immutable.
 
-## What is not: remote data, or a moving ref
+## What is not: mutable data and moving refs
 
 A remote URL can serve different bytes tomorrow, and branches and tags can move.
-Nothing about the template revision constrains either.
+Project-local data can also change independently of the template, including through uncommitted or untracked files.
+Nothing about the template revision constrains those inputs.
 
 Every contributing source is recorded, and for a remote source the digest of the bytes actually received is
 recorded with it — whether or not the template pinned one.
@@ -51,8 +52,11 @@ Read it back from Git:
 git show --no-patch refs/tpl/github-com-noirbizarre-rust-library-template
 ```
 
-So you can always determine *which* external sources contributed to a tree, and whether the bytes changed between
-two renderings.
+These trailers identify the contributing sources.
+HTTP digests identify changes in received bytes, and Git revisions identify the source trees.
+Project-local data records only its path, so its trailer cannot establish whether its bytes changed.
+Preserve those files separately, for example in project history, and optionally declare a checksum to verify them.
+See [local data provenance](../reference/data/local.md#provenance).
 Guaranteeing they will not change is the next section.
 
 ## Pinning
@@ -80,8 +84,9 @@ Guaranteeing they will not change is the next section.
     changes.
     It is accepted on any kind of data source, though a template file is already pinned by the template revision.
 
-    The digest of a source you already trust is in the trailers of the last rendering, so recording a pin does
-    not mean computing one by hand.
+    For HTTP sources, the digest is in the trailers of the last rendering,
+    so recording a pin does not mean computing one by hand.
+    Project-local trailers contain only paths; compute their checksums from the preserved input bytes.
 
 === "Immutable URL"
 

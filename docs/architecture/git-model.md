@@ -251,8 +251,9 @@ fetching remains explicit. Both modes are first-class:
 
 **Local-only.** The ref exists in your clone. Nobody else needs it. Nothing to configure — this is the default.
 
-**Shared.** `git tpl push` publishes `refs/tpl/*` to the remote; collaborators run `git tpl fetch`. Useful when
-several people run updates, or when CI does.
+**Shared.** `git tpl push` publishes the attached project's `refs/tpl/<id>` to the remote;
+collaborators run `git tpl fetch` to retrieve remote template refs.
+Useful when several people run updates, or when CI does.
 
 `git push` and `git pull` never touch `refs/tpl/*`, in either mode.
 A contributor who clones the project and never runs git-tpl is unaffected by its existence.

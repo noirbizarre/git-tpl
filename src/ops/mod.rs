@@ -2746,7 +2746,10 @@ pub fn status(
     // failure here — the "available" side is already best-effort.
     let mut trust = Trust::refuse();
     let location = crate::config::source_location(&config.template.source, project_root);
-    let resolved = resolve::resolve(
+    // A removed source root is still valid when history supplies captured output,
+    // just as it is for update; inspection must not hide that template's movement.
+    let baseline = once::load(project, tip)?;
+    let resolved = resolve::resolve_with_retained(
         Request {
             source: &location,
             reference: config.template.r#ref.as_deref(),
@@ -2756,6 +2759,7 @@ pub fn status(
         user,
         access,
         &mut trust,
+        !baseline.is_empty(),
     )
     .ok();
 
@@ -3284,11 +3288,11 @@ fn diff_endpoints(
 
     let Some(head) = project.head_commit()? else {
         // No commits yet: the merge is the fast-forward that creates them, so
-        // the whole rendering is an addition. Reversed, there is nothing to
-        // diff against, and the empty answer is the truth.
+        // the whole rendering is an addition. Its inverse deletes that tree,
+        // using a concrete empty destination because only `from` is optional.
         let template_tree = project.commit(tip)?.tree;
         return Ok(if reverse {
-            (Some(template_tree), template_tree, Vec::new())
+            (Some(template_tree), project.build_tree(&[])?, Vec::new())
         } else {
             (None, template_tree, Vec::new())
         });

@@ -44,7 +44,11 @@ those render as `sources/pi` and `integrations/pi`, even if the IDs match.
 It is a literal repository-relative directory (nested safe names are allowed), not an expression;
 absolute paths, empty segments, `.`/`..`, `.git`, separators other than `/`, and control characters are rejected.
 Without it, `module_path` remains `modules/<id>` for backwards compatibility.
-The child must declare those two string questions.
+To use those injected answers, the child declares `module_name` and `module_path` as string questions.
+These are instance-aware authoring conventions, not mandatory declarations validated by composition:
+undeclared injected answers are ignored, so a child independent of them can still render successfully.
+Use `module_path` in output paths to keep repeated instances from colliding;
+composition does not automatically prefix the child's output with it.
 If it also declares `version` or `memcastle`, an answer of the same name in the parent is forwarded.
 All other child questions use their own defaults and do not pollute the parent's recorded answer namespace.
 

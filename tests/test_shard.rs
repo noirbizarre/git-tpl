@@ -368,20 +368,15 @@ fn a_shard_with_ref_and_no_durations_falls_back_to_even_split() {
 // --- a durations file that names none of the current cases -------------------
 
 #[test]
-fn a_durations_file_matching_no_current_case_falls_back_to_equal_zero_weight() {
+fn zero_or_unmatched_durations_fall_back_to_count_without_empty_shards() {
     let dir = tempfile::tempdir().unwrap();
     let template = four_cases(dir.path());
-    // Every recorded name is stale — none of `a`, `b`, `c`, `d` appears — so
-    // the mean of "known" durations is the empty-set fallback, `0`, and
-    // every current case is weighted identically. The tie-break then packs
-    // every case into the lightest (lowest-index) bucket first, so the
-    // second shard gets nothing: a durations file that has drifted this far
-    // from the current suite is not silently balanced, it is loudly empty.
-    write_durations(&template, "renamed_long_ago 500\n");
-
-    let first = case_names(&run(&template, &["--shard", "1/2"]).success());
-    assert_eq!(first, vec!["a", "b", "c", "d"], "{first:?}");
-
-    let output = run(&template, &["--shard", "2/2"]).failure();
-    assert_eq!(output.error_code(), "tpl::testing::empty_shard");
+    for timings in ["renamed_long_ago 500\n", "a 0\nb 0\nc 0\nd 0\n"] {
+        write_durations(&template, timings);
+        for (shard, expected) in [("1/2", vec!["a", "b"]), ("2/2", vec!["c", "d"])] {
+            let output = run(&template, &["--shard", shard]).success();
+            assert_eq!(case_names(&output), expected, "{timings}");
+            assert_eq!(output.json()["shard"]["balanced"], false);
+        }
+    }
 }

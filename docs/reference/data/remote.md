@@ -19,7 +19,8 @@ The common thread: data that several templates share, and that changes on a diff
 
 ## What it costs
 
-A remote source is the one thing that can make a rendering irreproducible without the template changing.
+An unpinned remote source can change a rendering without the template changing,
+as can [project-local data](local.md) or a [Git data source](git.md) following a moving ref.
 Two people rendering the same template revision with the same answers can get different trees, because the URL
 served different bytes.
 
@@ -30,8 +31,8 @@ The rendered commit records every remote source that contributed:
 Data-Source: licenses = remote:https://example.com/licenses.toml@sha256:9f86d081…
 ```
 
-The digest is recorded whether or not the template pinned one, so the question "why did this tree change when
-nothing changed?" is always answerable.
+The digest is recorded whether or not the template pinned one,
+so changes in that remote source's bytes are detectable between renderings.
 For a composed child, the same digest appears in its owner-scoped `Template-Compose-Data` location.
 Older commits may lack child data evidence.
 Making it *not happen* requires pinning — see [Reproducibility](../../usage/reproducibility.md).

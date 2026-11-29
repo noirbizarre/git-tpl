@@ -29,10 +29,14 @@ Branch on the outer code to decide *what kind* of failure it is, and read the in
 
 Something is wrong with the template itself.
 
+Unknown keys are ignored in permissive manifest tables, so a misspelled key there reads as unset.
+Structured choices and file policies reject unknown properties instead;
+see the [manifest format](templates/format.md) for parsing rules.
+
 | Code | Meaning |
 |---|---|
 | `tpl::manifest::missing` | No `template.toml` at the source. |
-| `tpl::manifest::parse` | `template.toml` is not valid TOML, or a key it declares has the wrong type. An unknown key is ignored, not diagnosed, so a misspelled one reads as unset. |
+| `tpl::manifest::parse` | `template.toml` is not valid TOML, a declared key has the wrong type, or a strict structure contains an unknown key. |
 | `tpl::manifest::name_collision` | A question and a computed value share a name. |
 | `tpl::manifest::invalid_question` | A question declaration is not coherent — see the message. Covers a `default_from` naming no source, one whose expression does not parse, one referencing something that is not a [seed namespace](templates/questions.md#machine-seeded-defaults), and a `default_when_skipped` with no `when` to skip or no `default` to inject. |
 | `tpl::manifest::conflicting_note` | Both `note` and `note_file` are declared. Keep one. |
@@ -270,7 +274,7 @@ The area is `testing` rather than `test`, which is reserved for the diagnostic f
 | `tpl::testing::sandbox_failed` | A case's temporary sandbox, for `[commands]` or an isolated `git` (ADR-033), could not be created. |
 | `tpl::testing::sandbox_write` | The rendering could not be materialised into a case's sandbox. |
 | `tpl::testing::malformed_shard` | `--shard` was not `INDEX/TOTAL`, both 1-based, `INDEX <= TOTAL` (ADR-036). |
-| `tpl::testing::empty_shard` | `--shard` selected no cases at all — its `TOTAL` outgrew the suite. |
+| `tpl::testing::empty_shard` | `--shard` assigned no selected cases to this shard; reduce `TOTAL` or review the selected cases and timings. |
 | `tpl::testing::durations_read` | The recorded durations file is unreadable, or contradicts itself. |
 | `tpl::testing::durations_write` | The durations file could not be written to the working tree. |
 

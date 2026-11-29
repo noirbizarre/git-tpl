@@ -1457,6 +1457,14 @@ impl GitBackend for LibGit2 {
             reference: reference.into(),
             origin: origin.into(),
         };
+        // Full IDs must stay immutable even when an untrusted repository supplies
+        // a same-named tag; cached acquisition uses the same exact-object rule.
+        if let Some(oid) = Oid::parse(reference) {
+            self.repo
+                .find_commit(from_oid(oid))
+                .map_err(|_| missing())?;
+            return Ok(Some(oid));
+        }
         let tag = if reference.starts_with("refs/tags/") {
             reference.to_string()
         } else {
