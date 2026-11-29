@@ -3577,12 +3577,13 @@ mod tests {
         let directory = root
             .path()
             .join(std::ffi::OsStr::from_bytes(b"template-\xff"));
-        std::fs::create_dir(&directory).unwrap();
+        // macOS rejects creating this directory itself. Name validation must
+        // reject the input before filesystem access, even if it does not exist.
         assert!(matches!(
             new_template(&directory),
             Err(OpError::TemplateNameUnavailable { .. })
         ));
-        assert_eq!(std::fs::read_dir(directory).unwrap().count(), 0);
+        assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
     }
 
     // No repository is needed to exercise personal-default matching and precedence.
