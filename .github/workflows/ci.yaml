@@ -69,7 +69,7 @@ jobs:
         run: prek run --all-files --show-diff-on-failure
 
       - name: Lint Rust
-        run: mise run lint
+        run: mise exec -- cargo clippy --locked --all-targets --all-features -- -D warnings
 
       # Check the release configuration and its workflows before release day.
       - name: Install gh-ship
@@ -136,7 +136,7 @@ jobs:
           LLVM_PROFILE_FILE_NAME: ${{ runner.os == 'macOS' && '%m.profraw' || '%m-%b.profraw' }}
           # %b requires a build ID in each instrumented binary; Darwin keeps its native linker settings.
           RUSTFLAGS: ${{ runner.os == 'Windows' && '-C link-arg=/build-id' || runner.os == 'Linux' && '-C link-arg=-Wl,--build-id=sha1' || '' }}
-        run: cargo llvm-cov nextest --profile ci --lcov --output-path lcov.info
+        run: cargo llvm-cov nextest --locked --profile ci --lcov --output-path lcov.info
 
       # Debug runs need raw inputs even when a corrupt profile prevents generating lcov.info.
       - name: Upload coverage artifacts
@@ -202,7 +202,7 @@ jobs:
       # toolchain than the crate itself, and the MSRV is a promise about
       # consuming the library, not about developing it.
       - name: Check
-        run: mbx check --all-targets
+        run: mbx check --locked --all-targets
 
   # Link every target on PRs without paying release optimization/LTO costs.
   build:

@@ -29,7 +29,7 @@
 ## Installation
 
 ```bash
-cargo install git-tpl
+cargo install --locked git-tpl
 ```
 
 ```bash

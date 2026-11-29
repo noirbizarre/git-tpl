@@ -5,7 +5,7 @@ Git-native project templates
 ## Installation
 
 ```bash
-cargo install git-tpl
+cargo install --locked git-tpl
 ```
 
 Or download a binary for your platform from the
