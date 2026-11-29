@@ -9,6 +9,7 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
 use common::{World, tpl};
+use nix::sys::termios::LocalFlags;
 
 /// Keep stderr on a terminal while capturing stdout independently: merging
 /// them would hide exactly the mailbox/JSON contamination these tests prevent.
@@ -113,11 +114,27 @@ impl Terminal {
             // Console restores cooked mode between individual reads. Sending
             // Ctrl-C or Backspace during a redraw would let the PTY signal or
             // erase input itself, bypassing the widget and testing a race.
+            // Other attributes can differ even in cooked mode, so compare the
+            // flags that actually control interception rather than the snapshot.
+            let blocked = if bytes == b"\x03" {
+                LocalFlags::ICANON | LocalFlags::ISIG
+            } else {
+                LocalFlags::ICANON
+            };
             let deadline = Instant::now() + Duration::from_secs(5);
-            while format!("{:?}", self.master.get_termios()) == self.termios {
+            loop {
+                let flags = self
+                    .master
+                    .get_termios()
+                    .expect("terminal attributes for input readiness")
+                    .local_flags;
+                if !flags.intersects(blocked) {
+                    break;
+                }
                 assert!(
                     Instant::now() < deadline,
-                    "prompt never entered raw input mode"
+                    "prompt never entered raw input mode for {bytes:?}: {flags:?}\n{}",
+                    String::from_utf8_lossy(&self.output)
                 );
                 std::thread::sleep(Duration::from_millis(1));
             }
@@ -680,10 +697,16 @@ fn text_help_and_ghost_defaults_support_replacement_and_restoration() {
     let mut terminal = render(&world, "never");
     terminal.answer("GitHub owner › noirbizarre", b"x\r");
     terminal.expect("Crate name - A short name");
-    terminal.answer("› service", b"x");
+    terminal.expect("› service");
+    // Input rows are flushed before the frame is complete. Wait for cursor
+    // restoration so each following key belongs to the completed redraw.
+    terminal.expect("\x1b[?25h");
+    terminal.send(b"x");
     terminal.expect("› x");
+    terminal.expect("\x1b[?25h");
     terminal.send(b"\x7f");
     terminal.expect("› service");
+    terminal.expect("\x1b[?25h");
     terminal.send(b"\r");
     let (status, stderr, stdout) = terminal.finish();
     assert!(status.success(), "{stderr}");
