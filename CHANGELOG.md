@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.1](https://github.com/noirbizarre/git-tpl/compare/0.20.0..0.20.1) - 2026-11-30
+
+### 🐛 Bug Fixes
+
+- **answers** Migrate saved scalar answers when question types change ([#265](https://github.com/noirbizarre/git-tpl/issues/265)) - ([78a2895](https://github.com/noirbizarre/git-tpl/commit/78a28953163c6d1c9f40a0cb5fad2a80688ce8e6))
+
 ## [0.20.0](https://github.com/noirbizarre/git-tpl/compare/0.19.0..0.20.0) - 2026-11-30
 
 ### 💫 Features
