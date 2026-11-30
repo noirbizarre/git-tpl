@@ -23,9 +23,9 @@ use crate::template::Value;
 pub enum SuppliedAnswer {
     /// A file or internal caller already chose a type.
     Typed(Value),
-    /// Saved project answers permit legacy comma-separated strings for array questions.
+    /// Saved project answers permit scalar/string migration and legacy comma-separated arrays.
     Recorded(Value),
-    /// Only `--answer` text may be parsed as the question's declared type.
+    /// `--answer` text is parsed as the question's declared type.
     Cli(String),
 }
 

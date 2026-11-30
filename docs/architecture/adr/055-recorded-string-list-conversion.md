@@ -4,6 +4,8 @@
 
 Accepted.
 Partially supersedes [ADR-041](041-typed-supplied-answers.md)'s prohibition on recorded-string conversion.
+The exclusion of other scalar conversions is partially superseded by
+[ADR-061](061-recorded-scalar-conversion.md); the list migration rules remain unchanged.
 
 ## Context
 

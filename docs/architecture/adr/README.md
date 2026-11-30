@@ -69,3 +69,4 @@ explains the code that existed.
 | [058](058-reviewed-template-conveniences.md) | Selected template conveniences are admitted by review |
 | [059](059-interactive-choice-search.md) | Choice search is a presentation hint, with typeahead by default and opt-in fuzzy matching |
 | [060](060-legacy-choice-values.md) | Migrate recorded choice values through direct, question-level legacy maps |
+| [061](061-recorded-scalar-conversion.md) | Migrate recorded answers between scalar types and strings |

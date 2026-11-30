@@ -3,7 +3,8 @@
 ## Status
 
 Accepted; the recorded-string restriction is partially superseded by
-[ADR-055](055-recorded-string-list-conversion.md) for saved list migration during update and previews.
+[ADR-055](055-recorded-string-list-conversion.md) for saved list migration during update and previews,
+and [ADR-061](061-recorded-scalar-conversion.md) for saved scalar migration.
 
 ## Context
 

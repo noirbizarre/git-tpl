@@ -5,6 +5,33 @@ mod common;
 use common::{World, tpl};
 
 #[test]
+fn dirty_previews_migrate_saved_scalars_without_writing_configuration() {
+    for (old_kind, default, new_kind, expected) in [
+        ("integer", "42", "string", "True"),
+        ("string", "'42'", "integer", "False"),
+    ] {
+        let world = World::with_template(
+            &format!(
+                "name = 'scalar'\n[questions.input]\ntype = '{old_kind}'\ndefault = {default}\n"
+            ),
+            &[("out.jinja", "{{ input is string }}")],
+        );
+        world.init(&[]).success();
+        world.template.repo.write(
+            "template.toml",
+            &format!("name = 'scalar'\n[questions.input]\ntype = '{new_kind}'\n"),
+        );
+        let before = world.project.working_state();
+        let tip = world.project.rev_parse(&world.ref_name());
+        let output = tpl(&world.project, &["show", "out", "--dirty", "--defaults"]).success();
+        assert_eq!(output.stdout, expected);
+        tpl(&world.project, &["--json", "diff", "--dirty", "--defaults"]).success();
+        assert_eq!(world.project.working_state(), before);
+        assert_eq!(world.project.rev_parse(&world.ref_name()), tip);
+    }
+}
+
+#[test]
 fn dirty_show_migrates_saved_list_strings_without_writing_configuration() {
     let world = World::with_template(
         "name = 'legacy'\n[questions.input]\ntype = 'string'\ndefault = 'b, a'\n",

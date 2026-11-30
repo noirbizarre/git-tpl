@@ -727,6 +727,32 @@ fn coerce(
         return Ok(value.clone());
     }
 
+    // Saved answers outlive the schema that produced them. Restrict migration
+    // to scalar/string pairs so explicit typed inputs and structured data cannot
+    // silently acquire a different meaning after a template update.
+    if let SuppliedAnswer::Recorded(value) = supplied {
+        match (question.kind, value) {
+            (QuestionKind::String, Value::Integer(_) | Value::Bool(_)) => {
+                return Ok(Value::String(value.to_string()));
+            }
+            // Nonfinite numbers must not escape numeric validation by becoming text.
+            (QuestionKind::String, Value::Float(number)) if number.is_finite() => {
+                return Ok(Value::String(number.to_string()));
+            }
+            (
+                QuestionKind::Integer | QuestionKind::Float | QuestionKind::Boolean,
+                Value::String(text),
+            ) => {
+                if let Ok(parsed) = Value::parse_as(text, question.kind.type_name())
+                    && question.kind.accepts(&parsed)
+                {
+                    return Ok(parsed);
+                }
+            }
+            _ => {}
+        }
+    }
+
     // Templates formerly used comma-separated string questions for lists. Only
     // saved answers get this migration; explicitly supplied files remain typed.
     if matches!(
@@ -750,7 +776,7 @@ fn coerce(
 
     // A supplied answer may have arrived as a string from `--answer k=v`, in
     // which case parsing it as the declared type is correct. Anything else is a
-    // genuine mismatch beyond the recorded-list exception — `--answer ci=maybe`
+    // genuine mismatch beyond the recorded compatibility rules — `--answer ci=maybe`
     // becoming the truthy string `"maybe"` would render the wrong template.
     if let SuppliedAnswer::Cli(text) = supplied
         && let Ok(parsed) = Value::parse_as(text, question.kind.type_name())
@@ -1692,18 +1718,93 @@ mod tests {
                 Value::Array(vec![Value::String("a".into()), Value::String("b".into())])
             );
         }
-        for (kind, text) in [("integer", "42"), ("boolean", "true"), ("float", "1.5")] {
+    }
+
+    #[test]
+    fn only_recorded_scalars_migrate_between_strings_and_scalar_types() {
+        use crate::answers::SuppliedAnswer::{Recorded, Typed};
+
+        for (kind, value, expected) in [
+            ("string", Value::Integer(-42), Value::String("-42".into())),
+            (
+                "string",
+                Value::Integer(i64::MAX),
+                Value::String(i64::MAX.to_string()),
+            ),
+            ("string", Value::Bool(false), Value::String("false".into())),
+            ("string", Value::Bool(true), Value::String("true".into())),
+            ("string", Value::Float(1.0), Value::String("1".into())),
+            ("string", Value::Float(-1.5), Value::String("-1.5".into())),
+            (
+                "integer",
+                Value::String(" -42 ".into()),
+                Value::Integer(-42),
+            ),
+            (
+                "integer",
+                Value::String(i64::MIN.to_string()),
+                Value::Integer(i64::MIN),
+            ),
+            ("float", Value::String(" 1.5 ".into()), Value::Float(1.5)),
+            ("boolean", Value::String("true".into()), Value::Bool(true)),
+            ("boolean", Value::String("OFF".into()), Value::Bool(false)),
+            ("boolean", Value::String("YeS".into()), Value::Bool(true)),
+            ("boolean", Value::String("0".into()), Value::Bool(false)),
+        ] {
             let manifest = Manifest::parse(
-                &format!("name = 'legacy'\n[questions.input]\ntype = '{kind}'\n"),
+                &format!("name = 'scalar'\n[questions.input]\ntype = '{kind}'\n"),
+                MANIFEST_NAME,
+            )
+            .unwrap();
+            let question = &manifest.questions["input"];
+            assert_eq!(
+                coerce("input", question, &Recorded(value.clone())).unwrap(),
+                expected
+            );
+            assert!(matches!(
+                coerce("input", question, &Typed(value)),
+                Err(EvalError::WrongType { .. })
+            ));
+        }
+    }
+
+    #[test]
+    fn recorded_scalar_migration_does_not_guess_or_flatten_structured_values() {
+        use crate::answers::SuppliedAnswer::Recorded;
+
+        for (kind, value) in [
+            ("integer", Value::String("9223372036854775808".into())),
+            ("integer", Value::String("1.5".into())),
+            ("float", Value::String("nope".into())),
+            ("boolean", Value::String("maybe".into())),
+            ("boolean", Value::String(" true ".into())),
+            ("integer", Value::Float(1.0)),
+            ("integer", Value::Bool(true)),
+            ("float", Value::Bool(false)),
+            ("boolean", Value::Integer(1)),
+            ("boolean", Value::Float(0.0)),
+            ("string", Value::Null),
+            ("string", Value::Array(vec![])),
+            ("string", Value::Table(BTreeMap::new())),
+            ("string", Value::Float(f64::NAN)),
+            ("string", Value::Float(f64::INFINITY)),
+            ("choice", Value::Integer(1)),
+            ("choice", Value::Bool(true)),
+        ] {
+            let manifest = Manifest::parse(
+                &format!(
+                    "name = 'scalar'\n[questions.input]\ntype = '{kind}'\n{}",
+                    if kind == "choice" {
+                        "choices = ['1', 'true']\n"
+                    } else {
+                        ""
+                    }
+                ),
                 MANIFEST_NAME,
             )
             .unwrap();
             assert!(matches!(
-                coerce(
-                    "input",
-                    &manifest.questions["input"],
-                    &Recorded(Value::String(text.into()))
-                ),
+                coerce("input", &manifest.questions["input"], &Recorded(value)),
                 Err(EvalError::WrongType { .. })
             ));
         }

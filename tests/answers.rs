@@ -46,7 +46,7 @@ fn invalid_defaults_are_rejected_before_they_can_be_recorded() {
 }
 
 #[test]
-fn structured_strings_are_not_coerced_but_cli_text_is() {
+fn explicit_file_strings_remain_strict_while_cli_and_recorded_scalars_are_parsed() {
     for (kind, text) in [("integer", "42"), ("boolean", "true"), ("list", "[\"a\"]")] {
         let world = World::new();
         world.template.repo.write(
@@ -79,22 +79,30 @@ fn structured_strings_are_not_coerced_but_cli_text_is() {
             .answers
             .insert("input".into(), tpl::Value::String(text.into()));
         config.save(&world.project.path).unwrap();
-        let before = world.project.read(".config/git.tpl.toml");
+        tpl(&world.project, &["--json", "update", "--defaults"]).success();
+        let config = tpl::config::Config::load(&world.project.path).unwrap();
         assert_eq!(
-            tpl(&world.project, &["--json", "update", "--defaults"])
-                .failure()
-                .error_code(),
-            "tpl::eval::wrong_type"
+            config.answers["input"],
+            if kind == "integer" {
+                tpl::Value::Integer(42)
+            } else {
+                tpl::Value::Bool(true)
+            }
         );
-        assert_eq!(world.project.read(".config/git.tpl.toml"), before);
     }
 }
 
 #[test]
-fn a_file_string_override_does_not_inherit_recorded_array_migration() {
-    for kind in ["list", "multi_choice"] {
+fn a_file_string_override_does_not_inherit_recorded_compatibility() {
+    for kind in ["list", "multi_choice", "integer", "float", "boolean"] {
+        let text = match kind {
+            "integer" => "42",
+            "float" => "1.5",
+            "boolean" => "true",
+            _ => "a,b",
+        };
         let world = World::with_template(
-            "name = 'legacy'\n[questions.input]\ntype = 'string'\ndefault = 'a,b'\n",
+            &format!("name = 'legacy'\n[questions.input]\ntype = 'string'\ndefault = '{text}'\n"),
             &[("out.jinja", "{{ input }}")],
         );
         world.init(&[]).success();
@@ -113,7 +121,7 @@ fn a_file_string_override_does_not_inherit_recorded_array_migration() {
                 ),
             )
             .commit_all("use array answers");
-        let path = answers_file(&world, "override.toml", "input = 'a,b'\n");
+        let path = answers_file(&world, "override.toml", &format!("input = '{text}'\n"));
         let before = world.project.working_state();
         assert_eq!(
             tpl(
