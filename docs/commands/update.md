@@ -77,6 +77,32 @@ flowchart TD
     child --> ref
 ```
 
+## Migrating saved scalars
+
+When a template changes a question's type, `update` automatically converts compatible saved scalar answers:
+
+- Integers, finite floats and booleans become strings for a `string` question.
+  For example, saved `42` becomes `"42"`, and `false` becomes `"false"`.
+- Strings become integers or floats when their text parses as the new numeric type.
+  Numeric parsing trims surrounding whitespace; integer overflow and fractional integer text are rejected.
+- Strings become booleans using case-insensitive `true/yes/y/1/on` and `false/no/n/0/off`.
+  As with `--answer`, boolean parsing does not trim whitespace.
+
+Formatting uses the scalar's value, not its original TOML spelling: float `1.0` becomes string `"1"`.
+Already valid answers retain their representation, including integers accepted by float questions.
+There are no new direct number/boolean casts or float-to-integer casts.
+Arrays, tables, null and nonfinite floats do not become strings, and scalar conversion does not target `choice`.
+
+Converted values must satisfy all current constraints, including numeric finiteness, bounds, string length and pattern.
+Invalid conversion or validation fails without replacing the answer with a default or changing the rendered ref or config.
+Successful updates save the resolved type in `.config/git.tpl.toml` as an unstaged edit,
+even if the output is identical and no rendered commit is needed.
+`--dry-run` and dirty `diff`/`show` previews use the same conversions without saving them.
+
+Only recorded project answers receive this compatibility behavior.
+Explicit answer files, defaults and composed answers remain strictly typed;
+CLI text retains its existing parsing rules, and template switch candidates retain their fallback rules.
+
 ## Migrating saved lists
 
 When a template replaces a comma-separated string question with `list` or `multi_choice`,

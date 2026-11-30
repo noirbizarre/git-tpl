@@ -255,6 +255,168 @@ fn legacy_choice_answer_files_remain_strict_and_current_overrides_win() {
 }
 
 #[test]
+fn saved_scalars_migrate_on_changed_and_identical_renderings() {
+    for (old_kind, default, new_kind, expected) in [
+        ("integer", "42", "string", tpl::Value::String("42".into())),
+        ("float", "1.5", "string", tpl::Value::String("1.5".into())),
+        (
+            "boolean",
+            "false",
+            "string",
+            tpl::Value::String("false".into()),
+        ),
+        ("string", "'42'", "integer", tpl::Value::Integer(42)),
+        ("string", "'1.5'", "float", tpl::Value::Float(1.5)),
+        ("string", "'false'", "boolean", tpl::Value::Bool(false)),
+    ] {
+        for changes_output in [false, true] {
+            let world = World::with_template(
+                &format!(
+                    "name = 'scalar'\n[questions.input]\ntype = '{old_kind}'\ndefault = {default}\n"
+                ),
+                &[(
+                    "out.jinja",
+                    if changes_output {
+                        "{{ input is string }}\n"
+                    } else {
+                        "constant\n"
+                    },
+                )],
+            );
+            world.init(&[]).success();
+            world.template.repo.write(
+                "template.toml",
+                &format!("name = 'scalar'\n[questions.input]\ntype = '{new_kind}'\n[questions.textual]\ntype = 'boolean'\ndefault = '{{{{ input is string }}}}'\n"),
+            ).commit_all("change scalar question type");
+            let before = world.project.working_state();
+            let tip = world.project.rev_parse(&world.ref_name());
+            let preview = tpl(
+                &world.project,
+                &["--json", "update", "--defaults", "--dry-run"],
+            )
+            .success()
+            .json();
+            assert_eq!(preview["answersChanged"], true);
+            assert_eq!(world.project.working_state(), before);
+            assert_eq!(world.project.rev_parse(&world.ref_name()), tip);
+
+            let result = tpl(&world.project, &["--json", "update", "--defaults"])
+                .success()
+                .json();
+            assert_eq!(result["answersChanged"], true);
+            assert_eq!(
+                result["result"],
+                if changes_output {
+                    "updated"
+                } else {
+                    "upToDate"
+                }
+            );
+            let config = tpl::config::Config::load(&world.project.path).unwrap();
+            assert_eq!(config.answers["input"], expected);
+            // Dependent defaults must see the migrated value, not its obsolete type.
+            assert_eq!(
+                config.answers["textual"],
+                tpl::Value::Bool(new_kind == "string")
+            );
+            let after = world.project.working_state();
+            assert_eq!(before.head, after.head);
+            assert_eq!(before.index, after.index);
+            assert_eq!(world.project.status(), "M .config/git.tpl.toml");
+            if changes_output {
+                assert_eq!(
+                    world.project.rev_parse(&format!("{}^", world.ref_name())),
+                    tip
+                );
+                assert_eq!(
+                    world
+                        .project
+                        .git(&["show", &format!("{}:out", world.ref_name())]),
+                    if new_kind == "string" {
+                        "True"
+                    } else {
+                        "False"
+                    }
+                );
+            } else {
+                assert_eq!(world.project.rev_parse(&world.ref_name()), tip);
+            }
+            let saved = world.project.read(".config/git.tpl.toml");
+            let tip = world.project.rev_parse(&world.ref_name());
+            let again = tpl(&world.project, &["--json", "update", "--defaults"])
+                .success()
+                .json();
+            assert_eq!(again["answersChanged"], false);
+            assert_eq!(again["result"], "upToDate");
+            assert_eq!(world.project.read(".config/git.tpl.toml"), saved);
+            assert_eq!(world.project.working_state(), after);
+            assert_eq!(world.project.rev_parse(&world.ref_name()), tip);
+        }
+    }
+}
+
+#[test]
+fn invalid_migrated_scalars_preserve_all_project_state() {
+    for (old_kind, default, schema, code) in [
+        ("string", "'nope'", "type = 'integer'", "wrong_type"),
+        (
+            "string",
+            "'9223372036854775808'",
+            "type = 'integer'",
+            "wrong_type",
+        ),
+        ("string", "'maybe'", "type = 'boolean'", "wrong_type"),
+        (
+            "string",
+            "'42'",
+            "type = 'integer'\nmax = 10",
+            "numeric_bound",
+        ),
+        ("string", "'NaN'", "type = 'float'", "numeric_bound"),
+        ("string", "'inf'", "type = 'float'", "numeric_bound"),
+        ("string", "'1e999'", "type = 'float'", "numeric_bound"),
+        (
+            "integer",
+            "42",
+            "type = 'string'\nmax_length = 1",
+            "string_length",
+        ),
+        (
+            "boolean",
+            "true",
+            "type = 'string'\npattern = '^false$'",
+            "pattern_mismatch",
+        ),
+    ] {
+        let world = World::with_template(
+            &format!(
+                "name = 'scalar'\n[questions.input]\ntype = '{old_kind}'\ndefault = {default}\n"
+            ),
+            &[("out.jinja", "{{ input }}")],
+        );
+        world.init(&[]).success();
+        world
+            .template
+            .repo
+            .write(
+                "template.toml",
+                &format!("name = 'scalar'\n[questions.input]\n{schema}\n"),
+            )
+            .commit_all("change scalar question constraints");
+        let before = world.project.working_state();
+        let tip = world.project.rev_parse(&world.ref_name());
+        assert_eq!(
+            tpl(&world.project, &["--json", "update", "--defaults"])
+                .failure()
+                .error_code(),
+            format!("tpl::eval::{code}")
+        );
+        assert_eq!(world.project.working_state(), before);
+        assert_eq!(world.project.rev_parse(&world.ref_name()), tip);
+    }
+}
+
+#[test]
 fn saved_comma_separated_answers_migrate_on_changed_and_identical_renderings() {
     for kind in ["list", "multi_choice"] {
         for changes_output in [false, true] {

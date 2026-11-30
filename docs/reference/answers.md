@@ -34,11 +34,19 @@ Obsolete recorded keys are ignored, as on `update`; explicitly supplying an obso
 
 Strings in files keep their type, even if they look like integers, booleans or arrays.
 `--answer` text is parsed as the question's declared type.
-Saved project answers have one compatibility exception during update and dirty previews:
-a string for a `list` or `multi_choice` question becomes a comma-separated array.
-Whitespace is trimmed and empty segments discarded; order and duplicates are preserved.
+Saved project answers have compatibility conversions during update and dirty previews:
+
+| Current question | Saved value | Conversion |
+| --- | --- | --- |
+| `string` | Integer, finite float or boolean | Scalar text, such as `42` → `"42"` or `false` → `"false"` |
+| `integer` / `float` | String | Parse numeric text; numeric bounds and finiteness still apply |
+| `boolean` | String | Parse boolean text using the same aliases as `--answer` |
+| `list` / `multi_choice` | String | Split into a comma-separated array |
+
+For arrays, whitespace is trimmed and empty segments discarded; order and duplicates are preserved.
 See [migrating saved lists](../commands/update.md#migrating-saved-lists) for persistence and validation rules.
-Other wrong-type saved strings require an explicit correction or override with `--answer`.
+See [migrating saved scalars](../commands/update.md#migrating-saved-scalars) for scalar parsing and formatting rules.
+Other wrong-type saved values require an explicit correction or override with `--answer`.
 
 Either a flat table of `name = value`:
 
@@ -84,7 +92,7 @@ A flag can only carry text, so `--answer port=8080` is a string that the questio
 integer.
 A file carries the type it was written with.
 
-A value that does not match the question's declared type is an **error** (`tpl::eval::wrong_type`), never a
+A file value that does not match the question's declared type is an **error** (`tpl::eval::wrong_type`), never a
 silent coercion.
 `port = "eighty"` for an integer question fails; it does not become `0`.
 

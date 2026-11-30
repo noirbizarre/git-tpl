@@ -130,7 +130,12 @@ Files preserve types; `--answer` text is parsed as the question's declared type.
 Update and dirty previews migrate saved strings for `list`/`multi_choice` by splitting on commas,
 trimming whitespace and dropping empty segments, preserving order and duplicates before normal validation.
 Update saves successful conversions as unstaged config edits, including with identical output; previews never save them.
-Other wrong-type saved strings require explicit correction; CLI `list` answers still require JSON arrays.
+Saved integers, finite floats and booleans also migrate to `string`; saved strings parse as integer/float/boolean
+using CLI scalar parsing rules, including boolean aliases, before normal constraints and finiteness checks.
+String formatting uses values rather than TOML spelling (`1.0` becomes `"1"`).
+No new direct number/boolean casts, float-to-integer casts, scalar-to-choice conversion or structured stringification apply.
+Invalid conversions fail without discarding answers; explicit files and defaults remain strict, and switch keeps fallback.
+Other wrong-type saved values require explicit correction; CLI `list` answers still require JSON arrays.
 Strict dirty `diff`/`show` ignore obsolete recorded keys, but reject unknown keys supplied by flags or answers files.
 
 Persistent trust in a composing parent covers its data only.
