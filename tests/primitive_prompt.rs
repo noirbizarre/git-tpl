@@ -9,6 +9,7 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use common::World;
+use nix::sys::termios::LocalFlags;
 
 fn questionnaire(declaration: &str, steps: &[(&str, &[u8])], success: bool) {
     let world = World::with_template(
@@ -25,7 +26,6 @@ fn questionnaire(declaration: &str, steps: &[(&str, &[u8])], success: bool) {
             pixel_height: 0,
         })
         .unwrap();
-    let original_termios = format!("{:?}", pair.master.get_termios());
     let mut command = portable_pty::CommandBuilder::new(assert_cmd::cargo::cargo_bin!("git-tpl"));
     command.cwd(&world.project.path);
     command.env_clear();
@@ -85,9 +85,22 @@ fn questionnaire(declaration: &str, steps: &[(&str, &[u8])], success: bool) {
         if input == b"\x03" {
             // Send the interrupt to the widget's read rather than race a
             // cooked-mode redraw and signal the process group ourselves.
+            // Other attributes can change while canonical input or signals
+            // remain enabled, so a changed snapshot does not establish readiness.
             let deadline = Instant::now() + Duration::from_secs(5);
-            while format!("{:?}", pair.master.get_termios()) == original_termios {
-                assert!(Instant::now() < deadline, "input never entered raw mode");
+            loop {
+                let flags = pair
+                    .master
+                    .get_termios()
+                    .expect("terminal attributes for input readiness")
+                    .local_flags;
+                if !flags.intersects(LocalFlags::ICANON | LocalFlags::ISIG) {
+                    break;
+                }
+                assert!(
+                    Instant::now() < deadline,
+                    "input never entered raw mode: {flags:?}; output: {output}"
+                );
                 std::thread::sleep(Duration::from_millis(1));
             }
         }
