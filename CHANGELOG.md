@@ -4,6 +4,53 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.0](https://github.com/noirbizarre/git-tpl/compare/0.19.0..0.20.0) - 2026-11-30
+
+### 💫 Features
+
+- **cli** Add new command to bootstrap a template ([#260](https://github.com/noirbizarre/git-tpl/issues/260)) - ([a7be64e](https://github.com/noirbizarre/git-tpl/commit/a7be64e39f72790006496b7e0422b0d7fe6ca719))
+- **eval** Add yesno template filter ([#252](https://github.com/noirbizarre/git-tpl/issues/252)) - ([32b16d3](https://github.com/noirbizarre/git-tpl/commit/32b16d3724b8c11692a8c0c276527bb5cd29da4f))
+- **prompt**  🚨 **breaking** Replace demand with choisir ([#253](https://github.com/noirbizarre/git-tpl/issues/253)) - ([381951d](https://github.com/noirbizarre/git-tpl/commit/381951d1694b1969776456ec04dc78f39fe6a6f0))
+- **questions** Migrate recorded legacy choice values ([#258](https://github.com/noirbizarre/git-tpl/issues/258)) - ([b878ae8](https://github.com/noirbizarre/git-tpl/commit/b878ae8ff5a0729b251ea1c5a8d26b3e84781146))
+- **questions** Migrate recorded legacy choice values - ([1bfc92e](https://github.com/noirbizarre/git-tpl/commit/1bfc92e62a98f281dd295399987cd7859f7f0350))
+- **schema** Publish template manifest JSON Schema ([#259](https://github.com/noirbizarre/git-tpl/issues/259)) - ([072ef5f](https://github.com/noirbizarre/git-tpl/commit/072ef5ffac2a5b92a1dd7c3789ae7f170ab5dd79))
+- **seed** Add OS login name to prompt defaults ([#250](https://github.com/noirbizarre/git-tpl/issues/250)) - ([ac090ee](https://github.com/noirbizarre/git-tpl/commit/ac090eeec3e5858ecead316648c08fde6c157ad2))
+- Reorganize documentation and publish configuration schemas ([#261](https://github.com/noirbizarre/git-tpl/issues/261)) - ([97c7e84](https://github.com/noirbizarre/git-tpl/commit/97c7e848cf977e1d1f1eab3fcf1674100d40dca8))
+
+### 🐛 Bug Fixes
+
+- **diff** Invert changes against an unborn HEAD - ([6c696f7](https://github.com/noirbizarre/git-tpl/commit/6c696f7ec504dca84844f69d31aed740526c70d7))
+- **resolve** Keep full local commit pins immutable - ([ea7db5a](https://github.com/noirbizarre/git-tpl/commit/ea7db5a05c208f3ce8a1d3a809f21972453193da))
+- **status** Resolve templates with retained one-shot output - ([da963ea](https://github.com/noirbizarre/git-tpl/commit/da963eaa982f6b31111f4bda215cd3599b2a2095))
+- **test** Split zero-weight shards evenly by count - ([773f57e](https://github.com/noirbizarre/git-tpl/commit/773f57e5b956e2271967addad7d8327fc376cd93))
+- Reconcile rendering edge cases and documentation ([#263](https://github.com/noirbizarre/git-tpl/issues/263)) - ([20ce31f](https://github.com/noirbizarre/git-tpl/commit/20ce31fde6edce00c04807d9c05ed2ba6bceb400))
+
+### 📚 Documentation
+
+- **architecture** Clarify attached ref publication scope - ([741d883](https://github.com/noirbizarre/git-tpl/commit/741d8837a53ff575099e5730ad58f76815c8b6aa))
+- **commands** Refresh preview and test side-effect comments - ([2aab9ec](https://github.com/noirbizarre/git-tpl/commit/2aab9ec95004d97901f4b0cba08870b1bf6aea77))
+- **compose** Clarify injected question conventions - ([567ab7e](https://github.com/noirbizarre/git-tpl/commit/567ab7e05e1f606e8ed549158d66c3bb8be1e641))
+- **config** Distinguish local and remote default refs - ([8b28ac6](https://github.com/noirbizarre/git-tpl/commit/8b28ac6e034479cfded35bfcb294dbeb24f8d562))
+- **config** Scope noninteractive exclusions to defaults - ([3d4d188](https://github.com/noirbizarre/git-tpl/commit/3d4d188ff76a59a1e12f86658a2a50b8b1330df8))
+- **data** Account for mutable project inputs in reproducibility - ([2db7c01](https://github.com/noirbizarre/git-tpl/commit/2db7c018053d4a0b0272ddc21aa289df6f246a3a))
+- **diagnostics** Distinguish strict manifest structures - ([5f5c28a](https://github.com/noirbizarre/git-tpl/commit/5f5c28a40417d6f857238234b4c508062897482a))
+- **status** Explain adoption of fetched renderings - ([5fbab6a](https://github.com/noirbizarre/git-tpl/commit/5fbab6a8cf3773966bf9d0669fa7c9024f293a3a))
+- **template** Describe actual summary display and metadata - ([89019c8](https://github.com/noirbizarre/git-tpl/commit/89019c8cdec108a1d00959bc01d8288cafde6fd0))
+
+### 🧪 Tests
+
+- **prompts** Fix cancellation readiness race on macOS ([#264](https://github.com/noirbizarre/git-tpl/issues/264)) - ([a75f344](https://github.com/noirbizarre/git-tpl/commit/a75f344795470ba50286c0cf02f05c3c49fabd38))
+- **prompts** Stabilize terminal input synchronization on macOS ([#262](https://github.com/noirbizarre/git-tpl/issues/262)) - ([0c3a8d4](https://github.com/noirbizarre/git-tpl/commit/0c3a8d4b2664de35510f3ccfe398c221d853580d))
+
+### 🏗️ Build
+
+- **deps** Update all dependencies ([#254](https://github.com/noirbizarre/git-tpl/issues/254)) - ([a5199e9](https://github.com/noirbizarre/git-tpl/commit/a5199e9832d2f67b7cd93aa8cdf13d1f7027e43e))
+- **deps** Update all dependencies - ([c539257](https://github.com/noirbizarre/git-tpl/commit/c539257d7871e385e9582ce6ab4f0e2cb5587537))
+
+### Tpl
+
+- Render rust at main - ([ab6a5a0](https://github.com/noirbizarre/git-tpl/commit/ab6a5a0deb16e9340327bc7cd515825ed8d9ab15))
+
 ## [0.19.0](https://github.com/noirbizarre/git-tpl/compare/0.18.0..0.19.0) - 2026-11-27
 
 ### 💫 Features
