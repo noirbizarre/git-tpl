@@ -242,7 +242,7 @@ regex = "1"
 [target.'cfg(unix)'.dev-dependencies]
 # Match portable-pty's termios types so PTY tests can check input readiness,
 # rather than mistake an unrelated terminal attribute change for raw mode.
-nix = { version = "0.28", features = ["term"] }
+nix = { version = "0.32", features = ["term"] }
 
 [profile.release]
 lto = true
