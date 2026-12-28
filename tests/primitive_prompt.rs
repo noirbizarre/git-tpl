@@ -89,11 +89,15 @@ fn questionnaire(declaration: &str, steps: &[(&str, &[u8])], success: bool) {
             // remain enabled, so a changed snapshot does not establish readiness.
             let deadline = Instant::now() + Duration::from_secs(5);
             loop {
-                let flags = pair
-                    .master
-                    .get_termios()
-                    .expect("terminal attributes for input readiness")
-                    .local_flags;
+                // `portable-pty` uses an older `nix`, so its flags are a
+                // different type from ours: convert them through the raw bits.
+                let flags = LocalFlags::from_bits_retain(
+                    pair.master
+                        .get_termios()
+                        .expect("terminal attributes for input readiness")
+                        .local_flags
+                        .bits(),
+                );
                 if !flags.intersects(LocalFlags::ICANON | LocalFlags::ISIG) {
                     break;
                 }
