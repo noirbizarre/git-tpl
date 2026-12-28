@@ -220,7 +220,7 @@ regex-lite = "0.1.9"
 [dev-dependencies]
 # The published authoring schema is generated and checked only in tests, never at runtime.
 schemars = { version = "1", features = ["indexmap2", "semver1"] }
-jsonschema = { version = "0.46", default-features = false }
+jsonschema = { version = "0.64", default-features = false }
 assert_cmd = "2"
 predicates = "3"
 insta = { version = "1", features = ["filters"] }
