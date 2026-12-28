@@ -146,11 +146,11 @@
         "commit": {
           "allOf": [
             {
-              "description": "Full 40-character Git commit used for this rendering.",
+              "description": "Full Git commit id (SHA-1 or SHA-256) used for this rendering.",
               "type": "string"
             },
             {
-              "pattern": "^[0-9a-fA-F]{40}$"
+              "pattern": "^([0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"
             }
           ]
         }

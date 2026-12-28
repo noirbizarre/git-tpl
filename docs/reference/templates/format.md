@@ -1,7 +1,8 @@
 # Template format
 
 Inheritance pins resolve exact tags (including `refs/tags/<name>`) or unique commit-object SHA prefixes
-of 7–40 hexadecimal characters.
+of at least 7 hexadecimal characters, up to the full ID:
+40 characters in a SHA-1 repository and 64 in a SHA-256 repository.
 Tags take precedence over same-named branches; hexadecimal branch names never provide a fallback.
 Ambiguous prefixes and noncommit objects fail with `tpl::git::no_such_revision`.
 

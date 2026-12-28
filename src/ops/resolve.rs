@@ -538,7 +538,7 @@ fn resolve_layer(
         let base = repo.head_commit()?.unwrap_or_else(|| {
             // A template repository with no commits at all. Rendering its
             // working tree is still meaningful; there is simply no base.
-            Oid::from_bytes([0; 20])
+            Oid::zero(repo.object_format())
         });
         let (tree, ignored) = repo.tree_from_workdir(path)?;
         (base, tree, WORKTREE_REF.to_string(), true, ignored)

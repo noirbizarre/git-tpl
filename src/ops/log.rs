@@ -202,7 +202,7 @@ pub fn log(
     let recorded = Provenance::parse(&applied.message).ok_or_else(invalid)?;
     if recorded.dirty
         || recorded.reference.as_deref() == Some(WORKTREE_REF)
-        || recorded.revision == Some(Oid::from_bytes([0; 20]))
+        || recorded.revision.is_some_and(|oid| oid.is_zero())
     {
         return Err(LogError::Dirty {
             commit: applied.oid,

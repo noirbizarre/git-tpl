@@ -70,3 +70,4 @@ explains the code that existed.
 | [059](059-interactive-choice-search.md) | Choice search is a presentation hint, with typeahead by default and opt-in fuzzy matching |
 | [060](060-legacy-choice-values.md) | Migrate recorded choice values through direct, question-level legacy maps |
 | [061](061-recorded-scalar-conversion.md) | Migrate recorded answers between scalar types and strings |
+| [062](062-object-formats.md) | Template and project repositories may use SHA-1 or SHA-256 |

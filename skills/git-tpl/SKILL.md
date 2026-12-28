@@ -79,6 +79,9 @@ Explicit roots must be absolute; SSH/HTTPS/account/path spellings remain separat
 For `tpl::cache::io`, check permissions/space; for `tpl::cache::corrupt`, clear the entry and retry online.
 
 Init/update serialize through configuration persistence; `tpl::git::repository_busy` asks you to finish the other operation.
+SHA-1 and SHA-256 repositories work in any template/project combination; `init --create` makes SHA-1.
+`tpl::git::object_format` needs `cache clear SOURCE`.
+`tpl::git::open_repository` is an unreadable repository, not a missing one.
 Local-source trust also matches its resolved repository path, independently of project-relative storage.
 For `tpl::config::changed`, review configuration edited during prompting and retry; nothing was published or saved.
 
@@ -303,7 +306,8 @@ do not assume it is preinstalled.
    On `tpl::git::stale_ref`, inspect expected/actual tips before retrying; failed publication saves no configuration.
    `init`, including `--no-merge`, requires a clean index and no active Git operation:
    handle `tpl::git::dirty_index` by committing/unstaging, and `tpl::git::repository_busy` by finishing/aborting it.
-   `[extends].rev` resolves exact tags or unique 7–40-character commit-object prefixes, never hexadecimal branches.
+   `[extends].rev` resolves exact tags or unique commit-object prefixes
+   of 7 characters up to the full ID, never hexadecimal branches.
    Ambiguous/noncommit object pins produce `tpl::git::no_such_revision`; tags win branch-name collisions.
 9. **`backport` never applies its own patch.** It emits owner-specific mailboxes to stdout, files, a directory or JSON.
    Hand it to `git -C <template-clone> am` yourself (or give it to the human to review first).
