@@ -264,7 +264,7 @@ impl LibGit2 {
                 let local = self.object_format();
                 match remote.object_format().map(from_object_format) {
                     Ok(format) if format != local => GitError::ObjectFormat {
-                        url: url.into(),
+                        url: super::cache::redact(url),
                         remote: format,
                         local,
                     },
