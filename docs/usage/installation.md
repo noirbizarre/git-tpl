@@ -1,7 +1,7 @@
 # Installation
 
 git-tpl is a single binary with libgit2 compiled into it, including its HTTPS and SSH transports
-and, on Linux, its own OpenSSL.
+and, on Linux and macOS, its own OpenSSL.
 Git must be on PATH for `git tpl` invocation and for native patch/stat display in [`diff`](../commands/diff.md).
 Explicit [integration and abort](../commands/merge.md) also require native Git,
 including the integration phase of `pull`, `update --merge` and `switch --merge`.

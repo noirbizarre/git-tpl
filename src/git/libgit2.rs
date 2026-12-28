@@ -132,7 +132,9 @@ impl LibGit2 {
 
         let mut options = DiffOptions::new();
         for path in paths {
-            options.pathspec(path);
+            options
+                .pathspec(path)
+                .map_err(|e| backend("limit the diff to a path", &e))?;
         }
 
         self.repo
@@ -183,7 +185,8 @@ impl LibGit2 {
     /// (used for a real project) correctly need not guard against it.
     pub fn init_isolated(path: &Path) -> Result<Self, GitError> {
         let mut opts = git2::RepositoryInitOptions::new();
-        opts.initial_head("refs/heads/main");
+        opts.initial_head("refs/heads/main")
+            .map_err(|e| backend("name the isolated branch", &e))?;
         let repo = Repository::init_opts(path, &opts)
             .map_err(|e| backend("initialise the isolated repository", &e))?;
         Ok(Self { repo })
@@ -479,7 +482,12 @@ impl GitBackend for LibGit2 {
 
     fn is_clean(&self) -> Result<bool, GitError> {
         let mut options = git2::StatusOptions::new();
-        options.include_untracked(false).include_ignored(false);
+        // libgit2 2.0 rewrites stale index stat data during status by default.
+        // `update` must not write the index at all (invariant 1).
+        options
+            .include_untracked(false)
+            .include_ignored(false)
+            .update_index(false);
         let statuses = self
             .repo
             .statuses(Some(&mut options))
@@ -685,7 +693,9 @@ impl GitBackend for LibGit2 {
 
         let mut builder = TreeUpdateBuilder::new();
         for entry in entries {
-            builder.upsert(&entry.path, from_oid(entry.oid), to_filemode(entry.mode));
+            builder
+                .upsert(&entry.path, from_oid(entry.oid), to_filemode(entry.mode))
+                .map_err(|e| backend("add an entry to the tree", &e))?;
         }
 
         let base = self
