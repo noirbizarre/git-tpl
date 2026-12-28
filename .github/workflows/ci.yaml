@@ -137,7 +137,12 @@ jobs:
           LLVM_PROFILE_FILE_NAME: ${{ runner.os == 'macOS' && '%m.profraw' || '%m-%b.profraw' }}
           # %b requires a build ID in each instrumented binary; Darwin keeps its native linker settings.
           RUSTFLAGS: ${{ runner.os == 'Windows' && '-C link-arg=/build-id' || runner.os == 'Linux' && '-C link-arg=-Wl,--build-id=sha1' || '' }}
-        run: cargo llvm-cov nextest --locked --profile ci --lcov --output-path lcov.info
+        # Windows limits a command line to 32,767 characters, and rustc gets one `-L` path per dependency.
+        # cargo-llvm-cov's compiler wrapper has no argfile fallback, so build through the Dev Drive's own
+        # short path: the workspace `target` junction points to that directory, so the files stay where the cache saves them.
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then export CARGO_TARGET_DIR="$DEV_DRIVE/target"; fi
+          cargo llvm-cov nextest --locked --profile ci --lcov --output-path lcov.info
 
       # Debug runs need raw inputs even when a corrupt profile prevents generating lcov.info.
       - name: Upload coverage artifacts
