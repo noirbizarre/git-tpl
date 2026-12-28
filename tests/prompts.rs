@@ -123,11 +123,15 @@ impl Terminal {
             };
             let deadline = Instant::now() + Duration::from_secs(5);
             loop {
-                let flags = self
-                    .master
-                    .get_termios()
-                    .expect("terminal attributes for input readiness")
-                    .local_flags;
+                // `portable-pty` uses an older `nix`, so its flags are a
+                // different type from ours: convert them through the raw bits.
+                let flags = LocalFlags::from_bits_retain(
+                    self.master
+                        .get_termios()
+                        .expect("terminal attributes for input readiness")
+                        .local_flags
+                        .bits(),
+                );
                 if !flags.intersects(blocked) {
                     break;
                 }

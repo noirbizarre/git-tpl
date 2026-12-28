@@ -240,8 +240,9 @@ portable-pty = "0.9"
 regex = "1"
 
 [target.'cfg(unix)'.dev-dependencies]
-# Match portable-pty's termios types so PTY tests can check input readiness,
-# rather than mistake an unrelated terminal attribute change for raw mode.
+# Names the terminal flags PTY tests check for input readiness, rather than
+# mistake an unrelated terminal attribute change for raw mode. portable-pty
+# returns its own older nix types, so the tests convert them through raw bits.
 nix = { version = "0.32", features = ["term"] }
 
 [profile.release]
