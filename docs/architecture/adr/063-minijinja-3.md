@@ -26,6 +26,10 @@ would describe incorrectly.
 A MiniJinja upgrade that changes a recorded line is a breaking change to git-tpl,
 and needs an entry in [the template reference](../../reference/templates/context.md#changes-with-minijinja-3).
 
+Enable MiniJinja's `json` feature, so that template authors can write JSON with `tojson`.
+The feature also escapes values automatically in partials whose name ends in `.json`, `.js` or `.yaml`.
+git-tpl turns that off, because it would add quotes to the output of existing partials.
+
 ## Consequences
 
 The first `git tpl update` after the upgrade can add a commit to the template ref,
@@ -34,5 +38,6 @@ The user reviews and merges it like any other update.
 
 The most visible difference is that a list or map printed directly uses single quotes.
 The result is still a valid TOML array, but it is not valid JSON.
+A template that wrote JSON this way needs `tojson`.
 
 Computed values keep their types: a tuple becomes a list when it is stored as a value.

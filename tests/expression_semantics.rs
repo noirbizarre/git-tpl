@@ -57,8 +57,10 @@ fn collections_render_the_same_text() {
         "{{ ['x', none, 1.0] }}",
         "{{ (1, 2) }}",
         "{{ table | items }}",
-        // Unavailable: git-tpl does not enable the `json` feature.
         "{{ items | tojson }}",
+        "{{ table | tojson }}",
+        "{{ table | tojson(indent=2) }}",
+        "{{ 'a \"b\" <c> & \\\\ d' | tojson }}",
         "{{ items | join(', ') }}",
     ]));
 }

@@ -1149,6 +1149,14 @@ pub fn environment_with(
             .expect("the default delimiters are valid"),
     );
 
+    // The `json` feature also quotes every value in an included partial named
+    // like `ci.yaml.jinja` or `package.json.jinja`, while the same text in a
+    // rendered file stays unquoted. Only an explicit `tojson` produces JSON.
+    env.set_auto_escape_callback(|name| match minijinja::default_auto_escape_callback(name) {
+        minijinja::AutoEscape::Json => minijinja::AutoEscape::None,
+        other => other,
+    });
+
     // The set of registered filters is closed; both filters are pure functions of their input.
     // A candidate qualifies only if it is pure, deterministic, and reaches
     // nothing outside its own argument. Anything that would reach outside the
@@ -2991,6 +2999,31 @@ mod tests {
             )
             .unwrap(),
             "ok"
+        );
+    }
+
+    /// MiniJinja escapes by file name once its `json` feature is on, which
+    /// would add quotes to partials that rendered plain text before.
+    #[rstest]
+    #[case("ci.yaml.jinja")]
+    #[case("package.json.jinja")]
+    #[case("config.js.jinja")]
+    fn a_partial_named_like_json_does_not_quote_its_values(#[case] name: &str) {
+        let context = context_with(&[("name", Value::String("demo".into()))]);
+        let partials = Arc::new(Partials::new([(
+            name.to_string(),
+            "{{ name }} {{ name | tojson }}".to_string(),
+        )]));
+
+        assert_eq!(
+            render_string(
+                &format!("{{% include '{name}' %}}"),
+                &context,
+                "test",
+                &partials,
+            )
+            .unwrap(),
+            "demo \"demo\""
         );
     }
 

@@ -107,8 +107,8 @@ The same imports work in manifest expressions, so a `computed` value can use the
 
 MiniJinja's [built-in filters](https://docs.rs/minijinja/latest/minijinja/filters/index.html) are available:
 `lower`, `upper`, `replace`, `trim`, `join`, `default`, `length`, `first`, `last`, `sort`, `map`, `select`,
-and the rest.
-Filters that MiniJinja puts behind an optional feature, such as `tojson` and `urlencode`, are not available.
+`tojson`, and the rest.
+`urlencode` is not available, because MiniJinja puts it behind an optional feature.
 
 No custom functions are registered.
 Anything that would reach outside the context — reading a file, making a request, running a command — is not, and
@@ -189,17 +189,29 @@ These expressions produce different text since the upgrade to MiniJinja 3:
 | `{{ missing is sequence }}` | `False` | `True` |
 
 A list printed directly is still a valid TOML array, but it is not valid JSON.
-To write a JSON array of simple strings, quote each item:
-
-```jinja
-[{% for item in items %}"{{ item }}"{% if not loop.last %}, {% endif %}{% endfor %}]
-```
-
-This does not escape quotes or backslashes inside an item.
+Use [`tojson`](#tojson) to write JSON.
 
 The first `git tpl update` after the upgrade can produce changes even when the template did not change.
 Review them with `git tpl diff` before merging.
 See [ADR-063](../../architecture/adr/063-minijinja-3.md).
+
+### `tojson`
+
+`tojson` writes a value as JSON, with quotes and backslashes escaped:
+
+```jinja
+{
+  "name": {{ project_name | tojson }},
+  "keywords": {{ keywords | tojson }}
+}
+```
+
+`tojson(indent=2)` writes lists and maps over several lines.
+
+The characters `<`, `>`, `&` and `'` are written as `\u003c`, `\u003e`, `\u0026` and `\u0027`.
+A JSON parser reads them back as the original characters.
+
+Values are never converted to JSON automatically, whatever the name of the file or partial.
 
 ### Adding filters and globals
 
