@@ -10,7 +10,7 @@ expression: report
 {{ items[:2] }} => Array([String("a"), String("it's")])
 {{ items | map('string') }} => Array([String("a"), String("it's"), String("True"), String("1")])
 {{ 7 // 2 }} => Integer(3)
-{{ 2.5 | round }} => Integer(3)
+{{ 2.5 | round }} => Integer(2)
 {{ 1 == 1 and 'yes' }} => String("yes")
 {{ missing }} => String("")
 {{ none }} => Null

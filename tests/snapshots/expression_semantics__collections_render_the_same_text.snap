@@ -2,10 +2,10 @@
 source: tests/expression_semantics.rs
 expression: "report(&[\"{{ items }}\", \"{{ table }}\", \"{{ ['x', none, 1.0] }}\",\n\"{{ (1, 2) }}\", \"{{ table | items }}\", \"{{ items | tojson }}\",\n\"{{ items | join(', ') }}\",])"
 ---
-{{ items }} => "[\"a\", \"it's\", True, 1]"
-{{ table }} => "{\"count\": 2, \"name\": \"demo\", \"ratio\": 1.5}"
-{{ ['x', none, 1.0] }} => "[\"x\", None, 1.0]"
-{{ (1, 2) }} => "[1, 2]"
-{{ table | items }} => "[[\"count\", 2], [\"name\", \"demo\"], [\"ratio\", 1.5]]"
+{{ items }} => "['a', \"it's\", True, 1]"
+{{ table }} => "{'count': 2, 'name': 'demo', 'ratio': 1.5}"
+{{ ['x', none, 1.0] }} => "['x', None, 1.0]"
+{{ (1, 2) }} => "(1, 2)"
+{{ table | items }} => "[('count', 2), ('name', 'demo'), ('ratio', 1.5)]"
 {{ items | tojson }} => error
 {{ items | join(', ') }} => "a, it's, True, 1"

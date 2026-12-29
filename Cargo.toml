@@ -123,9 +123,9 @@ ignore = "0.4"
 
 # Templating. The only rendering engine, deliberately.
 # `builtins` provides the filters templates actually reach for (lower, replace,
-# trim). `loader` lets the renderer resolve `{% include %}` within the template
-# tree rather than the filesystem.
-minijinja = { version = "2", features = ["builtins", "loader"] }
+# trim). A major release changes what users' templates render: see ADR-063 and
+# `tests/expression_semantics.rs` before raising this.
+minijinja = { version = "3.1", features = ["builtins"] }
 # Transliteration for the `slugify` filter. A pure lookup table: no locale, no
 # I/O, no allocation of behaviour that varies by machine, so it cannot break
 # determinism. It is here rather than a hand-rolled ASCII fold because folding

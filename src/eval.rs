@@ -1142,7 +1142,12 @@ pub fn environment_with(
     // is wrong in a way that shows up everywhere: every rendered file would
     // lose its trailing newline, tripping POSIX conventions, `end-of-file-fixer`
     // hooks and `git diff`'s "\ No newline at end of file".
-    env.set_keep_trailing_newline(true);
+    env.set_syntax(
+        minijinja::syntax::SyntaxConfig::builder()
+            .keep_trailing_newline(true)
+            .build()
+            .expect("the default delimiters are valid"),
+    );
 
     // The set of registered filters is closed; both filters are pure functions of their input.
     // A candidate qualifies only if it is pure, deterministic, and reaches

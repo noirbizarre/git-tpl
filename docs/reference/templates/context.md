@@ -107,7 +107,8 @@ The same imports work in manifest expressions, so a `computed` value can use the
 
 MiniJinja's [built-in filters](https://docs.rs/minijinja/latest/minijinja/filters/index.html) are available:
 `lower`, `upper`, `replace`, `trim`, `join`, `default`, `length`, `first`, `last`, `sort`, `map`, `select`,
-`tojson`, and the rest.
+and the rest.
+Filters that MiniJinja puts behind an optional feature, such as `tojson` and `urlencode`, are not available.
 
 No custom functions are registered.
 Anything that would reach outside the context — reading a file, making a request, running a command — is not, and
@@ -166,6 +167,39 @@ It uses Jinja truthiness, not string parsing:
 An undefined value passed to `yesno` yields `no`, even in strict mode.
 An invalid nested lookup can still fail before the filter receives a value.
 Like `slugify`, the filter is available in expressions, rendered files, templated paths and seed expressions.
+
+### Changes with MiniJinja 3
+
+Earlier versions of git-tpl used MiniJinja 2.
+These expressions produce different text since the upgrade to MiniJinja 3:
+
+| Expression | MiniJinja 2 | MiniJinja 3 |
+|---|---|---|
+| `{{ ['a', 'b'] }}` | `["a", "b"]` | `['a', 'b']` |
+| `{{ {'a': 'b'} }}` | `{"a": "b"}` | `{'a': 'b'}` |
+| `{{ (1, 2) }}` | `[1, 2]` | `(1, 2)` |
+| `{{ 2.5 \| round }}` | `3.0` | `2.0` |
+| `{{ 15 \| round(-1) }}` | `15` | `20` |
+| `{{ 7 // -2 }}` | `-3` | `-4` |
+| `{{ 7 % -3 }}` | `1` | `-2` |
+| `{{ 1 / 0 }}` | `inf` | an error |
+| `{{ "don't" \| title }}` | `Don'T` | `Don't` |
+| `{{ 'foo/bar' \| title }}` | `Foo/Bar` | `Foo/bar` |
+| `{{ ['b', 'P', 'n'] \| max }}` | `n` | `P` |
+| `{{ missing is sequence }}` | `False` | `True` |
+
+A list printed directly is still a valid TOML array, but it is not valid JSON.
+To write a JSON array of simple strings, quote each item:
+
+```jinja
+[{% for item in items %}"{{ item }}"{% if not loop.last %}, {% endif %}{% endfor %}]
+```
+
+This does not escape quotes or backslashes inside an item.
+
+The first `git tpl update` after the upgrade can produce changes even when the template did not change.
+Review them with `git tpl diff` before merging.
+See [ADR-063](../../architecture/adr/063-minijinja-3.md).
 
 ### Adding filters and globals
 
