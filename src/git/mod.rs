@@ -21,27 +21,90 @@ use thiserror::Error;
 
 pub use libgit2::LibGit2;
 
+/// The hash algorithm a repository names its objects with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ObjectFormat {
+    /// 20-byte ids, Git's default.
+    Sha1,
+    /// 32-byte ids, `git init --object-format=sha256`.
+    Sha256,
+}
+
+impl ObjectFormat {
+    /// The length of a full id in hex.
+    pub fn hex_len(self) -> usize {
+        match self {
+            ObjectFormat::Sha1 => 40,
+            ObjectFormat::Sha256 => 64,
+        }
+    }
+}
+
+impl fmt::Display for ObjectFormat {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            ObjectFormat::Sha1 => "sha1",
+            ObjectFormat::Sha256 => "sha256",
+        })
+    }
+}
+
 /// A Git object id.
 ///
 /// Ours, not `git2`'s, so that a signature in `ops` or `render` does not name a
 /// `git2` type and quietly make the abstraction decorative.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Oid([u8; 20]);
+pub struct Oid {
+    // A SHA-1 id leaves the tail zeroed, so derived equality and hashing hold.
+    bytes: [u8; 32],
+    format: ObjectFormat,
+}
 
 impl Oid {
-    /// Build from raw bytes.
+    /// A SHA-1 id from raw bytes.
     pub fn from_bytes(bytes: [u8; 20]) -> Self {
-        Self(bytes)
+        let mut wide = [0; 32];
+        wide[..20].copy_from_slice(&bytes);
+        Self {
+            bytes: wide,
+            format: ObjectFormat::Sha1,
+        }
     }
 
-    /// The raw bytes.
-    pub fn as_bytes(&self) -> &[u8; 20] {
-        &self.0
+    /// A SHA-256 id from raw bytes.
+    pub fn from_sha256(bytes: [u8; 32]) -> Self {
+        Self {
+            bytes,
+            format: ObjectFormat::Sha256,
+        }
     }
 
-    /// The full 40-character hex form.
+    /// The all-zero id, standing for "no commit" in the given format.
+    pub fn zero(format: ObjectFormat) -> Self {
+        Self {
+            bytes: [0; 32],
+            format,
+        }
+    }
+
+    /// Whether this is an all-zero id of either format.
+    pub fn is_zero(&self) -> bool {
+        self.bytes == [0; 32]
+    }
+
+    /// Which hash algorithm produced this id.
+    pub fn format(&self) -> ObjectFormat {
+        self.format
+    }
+
+    /// The raw bytes, 20 or 32 of them.
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.bytes[..self.format.hex_len() / 2]
+    }
+
+    /// The full hex form, 40 or 64 characters.
     pub fn to_hex(self) -> String {
-        hex::encode(self.0)
+        hex::encode(self.as_bytes())
     }
 
     /// The abbreviated form used in output.
@@ -49,11 +112,18 @@ impl Oid {
         self.to_hex()[..7].to_string()
     }
 
-    /// Parse a full hex object id.
+    /// Parse a full hex object id of either format.
+    ///
+    /// Forty characters parse as SHA-1 even though they could abbreviate a
+    /// SHA-256 id, so a caller holding a repository must compare
+    /// [`format`](Self::format) before treating the result as exact.
     pub fn parse(hex_str: &str) -> Option<Self> {
         let bytes = hex::decode(hex_str).ok()?;
-        let array: [u8; 20] = bytes.try_into().ok()?;
-        Some(Self(array))
+        match bytes.len() {
+            20 => bytes.try_into().ok().map(Self::from_bytes),
+            32 => bytes.try_into().ok().map(Self::from_sha256),
+            _ => None,
+        }
     }
 }
 
@@ -382,6 +452,36 @@ pub enum GitError {
         path: PathBuf,
     },
 
+    /// The repository exists but could not be opened.
+    #[error("could not open the Git repository at `{}`: {reason}", path.display())]
+    #[diagnostic(
+        code(tpl::git::open_repository),
+        help(
+            "check the repository's format and ownership, for example with `git -C <path> status`"
+        )
+    )]
+    OpenRepository {
+        /// The path that was opened.
+        path: PathBuf,
+        /// libgit2's own explanation.
+        reason: String,
+    },
+
+    /// A source's object format differs from the repository receiving it.
+    #[error("`{url}` uses {remote} object ids, but its cached copy uses {local}")]
+    #[diagnostic(
+        code(tpl::git::object_format),
+        help("run `git tpl cache clear <source>` to discard the outdated copy, then retry")
+    )]
+    ObjectFormat {
+        /// The source.
+        url: String,
+        /// The source's format.
+        remote: ObjectFormat,
+        /// The local repository's format.
+        local: ObjectFormat,
+    },
+
     /// A revision could not be resolved.
     #[error("could not resolve `{reference}` in `{origin}`")]
     #[diagnostic(
@@ -586,6 +686,9 @@ pub struct TemplateOperationGuard {
 /// creating and cloning a repository are the exception, and stay inherent —
 /// they produce a backend rather than use one.
 pub trait GitBackend {
+    /// The hash algorithm this repository names its objects with.
+    fn object_format(&self) -> ObjectFormat;
+
     /// Refresh disposable source heads, tags and default HEAD using the requested transport.
     fn refresh_source(&self, url: &str, exact: Option<Oid>) -> Result<(), GitError>;
 
@@ -878,6 +981,18 @@ mod tests {
         let oid = Oid::parse(hex_str).unwrap();
         assert_eq!(oid.to_hex(), hex_str);
         assert_eq!(oid.short(), "4f2c1a9");
+    }
+
+    #[test]
+    fn the_length_of_a_full_id_names_its_format() {
+        let sha1 = Oid::parse(&"a".repeat(40)).unwrap();
+        let sha256 = Oid::parse(&"a".repeat(64)).unwrap();
+        assert_eq!(sha1.format(), ObjectFormat::Sha1);
+        assert_eq!(sha256.format(), ObjectFormat::Sha256);
+        assert_eq!(sha256.to_hex().len(), 64);
+        assert_ne!(sha1, sha256);
+        assert_eq!(Oid::parse(&"a".repeat(52)), None);
+        assert!(Oid::zero(ObjectFormat::Sha256).is_zero());
     }
 
     #[test]

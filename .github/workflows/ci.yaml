@@ -202,6 +202,22 @@ jobs:
       - name: Check
         run: mbx check --locked --all-targets
 
+  # SHA-256 support lives in the vendored libgit2, so it is also exercised as
+  # the released binary compiles it, with optimisations and LTO.
+  object-format:
+    name: 🔑 Object formats (release)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: jdx/mr-boxington-action@v1
+        with:
+          cache-generation: object-format-v1
+      - name: Test SHA-1 and SHA-256 repositories
+        run: mbx test --locked --release --test object_format
+
   # Link every release target on PRs without paying release LTO costs.
   build:
     name: 🏗️ Build (${{ matrix.build.label }})

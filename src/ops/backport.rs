@@ -1163,7 +1163,7 @@ fn validate_history(message: &str) -> Result<(), BackportError> {
             if key == "Template-Extends"
                 && !value.rsplit_once('@').is_some_and(|(source, commit)| {
                     !source.is_empty()
-                        && (7..=40).contains(&commit.len())
+                        && (7..=64).contains(&commit.len())
                         && commit.bytes().all(|b| b.is_ascii_hexdigit())
                 })
             {

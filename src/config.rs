@@ -125,7 +125,7 @@ pub struct ComposedRef {
     /// Branch, tag or commit the next update should follow.
     #[serde(rename = "ref")]
     pub reference: String,
-    /// Full 40-character Git commit used for this rendering.
+    /// Full Git commit id (SHA-1 or SHA-256) used for this rendering.
     pub commit: String,
 }
 

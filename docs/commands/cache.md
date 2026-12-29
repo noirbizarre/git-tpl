@@ -27,7 +27,8 @@ Use a local filesystem supporting shared/exclusive file locks and atomic renames
 
 ## Freshness
 
-- A full 40-character commit ID uses its cached commit, trees and blobs without contacting the origin.
+- A full commit ID (40 characters for SHA-1, 64 for SHA-256)
+  uses its cached commit, trees and blobs without contacting the origin.
   Missing objects are fetched online; unavailable commits fail with the underlying Git diagnostic.
 - Branches, tags, abbreviated IDs, revspecs, and the default branch refresh online before resolution.
   Moved/deleted branches and tags, including forced updates, are reflected in the next invocation.
@@ -136,3 +137,9 @@ Clear entries when you no longer want those objects retained.
 
 See [ADR-045](../architecture/adr/045-source-object-cache.md) for the locking and resolution design.
 The HTTP extension is described in [ADR-051](../architecture/adr/051-checksum-http-cache.md).
+
+## Source repositories that change object format
+
+The cached copy of a source uses the same object format (SHA-1 or SHA-256) as the source.
+If the source is later recreated with the other format, the next fetch fails with `tpl::git::object_format`.
+Run `git tpl cache clear SOURCE`, then retry online.

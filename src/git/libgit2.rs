@@ -20,7 +20,7 @@ use git2::{
 use super::ignore::IgnoreStack;
 use super::{
     AheadBehind, Change, ChangeKind, Commit, FileMode, FileStat, GitBackend, GitError,
-    HistoryEntry, MergeOutcome, MergePreview, Oid, TemplateOperationGuard, TreeEntry,
+    HistoryEntry, MergeOutcome, MergePreview, ObjectFormat, Oid, TemplateOperationGuard, TreeEntry,
 };
 
 /// A repository opened through libgit2.
@@ -88,7 +88,7 @@ impl LibGit2 {
         }
         let target = self
             .repo
-            .find_commit(from_oid(target))
+            .find_commit(self.raw_oid(target)?)
             .map_err(|e| backend("read checkout target", &e))?;
         let mut checkout = git2::build::CheckoutBuilder::new();
         // Default baseline is HEAD, still unmoved under the locks. In particular,
@@ -122,17 +122,21 @@ impl LibGit2 {
         paths: &[String],
     ) -> Result<git2::Diff<'_>, GitError> {
         let old = from
-            .map(|oid| self.repo.find_tree(from_oid(oid)))
+            .map(|oid| self.raw_oid(oid))
+            .transpose()?
+            .map(|oid| self.repo.find_tree(oid))
             .transpose()
             .map_err(|e| backend("read the old tree", &e))?;
         let new = self
             .repo
-            .find_tree(from_oid(to))
+            .find_tree(self.raw_oid(to)?)
             .map_err(|e| backend("read the new tree", &e))?;
 
         let mut options = DiffOptions::new();
         for path in paths {
-            options.pathspec(path);
+            options
+                .pathspec(path)
+                .map_err(|e| backend("limit the diff to a path", &e))?;
         }
 
         self.repo
@@ -150,7 +154,15 @@ impl LibGit2 {
             RepositoryOpenFlags::empty(),
             std::iter::empty::<&std::ffi::OsStr>(),
         )
-        .map_err(|_| {
+        .map_err(|error| {
+            // Anything but "not found" is a repository that could not be read;
+            // calling it missing hides the only useful explanation (#272).
+            if error.code() != ErrorCode::NotFound {
+                return GitError::OpenRepository {
+                    path: path.to_path_buf(),
+                    reason: error.message().to_string(),
+                };
+            }
             // A `.jj` upward from here without a discoverable `.git` means
             // this is a non-colocated Jujutsu workspace: its backing store
             // at `.jj/repo/store/git` is bare and invisible to Git's own
@@ -183,7 +195,8 @@ impl LibGit2 {
     /// (used for a real project) correctly need not guard against it.
     pub fn init_isolated(path: &Path) -> Result<Self, GitError> {
         let mut opts = git2::RepositoryInitOptions::new();
-        opts.initial_head("refs/heads/main");
+        opts.initial_head("refs/heads/main")
+            .map_err(|e| backend("name the isolated branch", &e))?;
         let repo = Repository::init_opts(path, &opts)
             .map_err(|e| backend("initialise the isolated repository", &e))?;
         Ok(Self { repo })
@@ -194,15 +207,26 @@ impl LibGit2 {
     /// Used for template repositories, where searching upwards could silently
     /// pick up an unrelated enclosing repository.
     pub fn open(path: &Path) -> Result<Self, GitError> {
-        let repo = Repository::open(path).map_err(|_| GitError::NotARepository {
-            path: path.to_path_buf(),
+        let repo = Repository::open(path).map_err(|e| {
+            if e.code() == ErrorCode::NotFound {
+                GitError::NotARepository {
+                    path: path.to_path_buf(),
+                }
+            } else {
+                GitError::OpenRepository {
+                    path: path.to_path_buf(),
+                    reason: e.message().to_string(),
+                }
+            }
         })?;
         Ok(Self { repo })
     }
 
     /// Initialize disposable object storage without persisting a credential-bearing remote URL.
-    pub fn init_source_cache(path: &Path) -> Result<Self, GitError> {
-        let repo = Repository::init_bare(path).map_err(|e| GitError::Backend {
+    pub fn init_source_cache(path: &Path, format: ObjectFormat) -> Result<Self, GitError> {
+        let mut options = git2::RepositoryInitOptions::new();
+        options.bare(true).object_format(to_object_format(format));
+        let repo = Repository::init_opts(path, &options).map_err(|e| GitError::Backend {
             context: format!("initialize source cache at {}", path.display()),
             reason: e.message().into(),
         })?;
@@ -234,7 +258,19 @@ impl LibGit2 {
                 Some(&mut options),
                 Some("git-tpl: refresh source objects"),
             )
-            .map_err(|e| translate_remote(url, receiving.get().then_some(self.repo.path()), &e))?;
+            .map_err(|e| {
+                // The transport outlives a failed fetch, so a format refusal is
+                // recognised without matching libgit2's message.
+                let local = self.object_format();
+                match remote.object_format().map(from_object_format) {
+                    Ok(format) if format != local => GitError::ObjectFormat {
+                        url: super::cache::redact(url),
+                        remote: format,
+                        local,
+                    },
+                    _ => translate_remote(url, receiving.get().then_some(self.repo.path()), &e),
+                }
+            })?;
         let advertised: std::collections::BTreeSet<String> = remote
             .list()
             .map_err(|e| translate_remote(url, None, &e))?
@@ -285,7 +321,9 @@ impl LibGit2 {
                     reason: e.message().into(),
                 })?;
         }
+        // An id of the other format is at most an abbreviation here.
         if let Some(oid) = exact
+            && oid.format() == self.object_format()
             && !self.complete_commit(oid)?
         {
             receiving.set(false);
@@ -311,10 +349,7 @@ impl LibGit2 {
 
     /// A commit alone is insufficient for an offline hit after an interrupted transfer.
     fn complete_commit_impl(&self, oid: Oid) -> Result<bool, GitError> {
-        let Ok(commit) = self
-            .repo
-            .find_commit(git2::Oid::from_bytes(oid.as_bytes()).expect("OID length"))
-        else {
+        let Ok(Ok(commit)) = self.raw_oid(oid).map(|oid| self.repo.find_commit(oid)) else {
             return Ok(false);
         };
         let Ok(tree) = commit.tree() else {
@@ -398,6 +433,24 @@ impl LibGit2 {
         Ok(Self { repo })
     }
 
+    /// The only way an id reaches libgit2.
+    ///
+    /// libgit2 formats an id of the wrong length past the end of its object
+    /// path buffer (rust-lang/git2-rs#1356), so a mismatch must stop here.
+    fn raw_oid(&self, oid: Oid) -> Result<git2::Oid, GitError> {
+        let format = self.object_format();
+        if oid.format() != format {
+            return Err(GitError::Backend {
+                context: format!("could not look up object {oid}"),
+                reason: format!(
+                    "it is a {} id, but the repository uses {format}",
+                    oid.format()
+                ),
+            });
+        }
+        git2::Oid::from_bytes(oid.as_bytes()).map_err(|e| backend("read an object id", &e))
+    }
+
     /// The signature to author commits with.
     fn signature(&self) -> Result<git2::Signature<'_>, GitError> {
         self.repo.signature().map_err(|_| GitError::NoIdentity)
@@ -434,6 +487,10 @@ impl LibGit2 {
 }
 
 impl GitBackend for LibGit2 {
+    fn object_format(&self) -> ObjectFormat {
+        from_object_format(self.repo.object_format())
+    }
+
     fn refresh_source(&self, url: &str, exact: Option<Oid>) -> Result<(), GitError> {
         self.refresh_source_impl(url, exact)
     }
@@ -479,7 +536,12 @@ impl GitBackend for LibGit2 {
 
     fn is_clean(&self) -> Result<bool, GitError> {
         let mut options = git2::StatusOptions::new();
-        options.include_untracked(false).include_ignored(false);
+        // libgit2 2.0 rewrites stale index stat data during status by default.
+        // `update` must not write the index at all (invariant 1).
+        options
+            .include_untracked(false)
+            .include_ignored(false)
+            .update_index(false);
         let statuses = self
             .repo
             .statuses(Some(&mut options))
@@ -502,11 +564,9 @@ impl GitBackend for LibGit2 {
         }
         let head = self
             .head_commit()?
-            .map(|oid| {
-                self.repo
-                    .find_commit(from_oid(oid))
-                    .and_then(|commit| commit.tree())
-            })
+            .map(|oid| self.raw_oid(oid))
+            .transpose()?
+            .map(|oid| self.repo.find_commit(oid).and_then(|commit| commit.tree()))
             .transpose()
             .map_err(|e| backend("read the attachment baseline", &e))?;
         // A tree/index diff ignores unstaged worktree edits and compares an
@@ -575,7 +635,7 @@ impl GitBackend for LibGit2 {
     fn commit(&self, oid: Oid) -> Result<Commit, GitError> {
         let commit = self
             .repo
-            .find_commit(from_oid(oid))
+            .find_commit(self.raw_oid(oid)?)
             .map_err(|e| backend("read the commit", &e))?;
         Ok(Commit {
             oid,
@@ -598,10 +658,10 @@ impl GitBackend for LibGit2 {
         // Topology wins over clock skew: a parent must not appear ahead of its child.
         walk.set_sorting(git2::Sort::TOPOLOGICAL | git2::Sort::TIME)
             .map_err(|e| backend("order history", &e))?;
-        walk.push(from_oid(tip))
+        walk.push(self.raw_oid(tip)?)
             .map_err(|e| backend("start history", &e))?;
         if let Some(hide) = hide {
-            walk.hide(from_oid(hide))
+            walk.hide(self.raw_oid(hide)?)
                 .map_err(|e| backend("exclude applied history", &e))?;
         }
         walk.take(max_count.unwrap_or(usize::MAX))
@@ -625,7 +685,7 @@ impl GitBackend for LibGit2 {
     fn list_tree(&self, tree: Oid) -> Result<Vec<TreeEntry>, GitError> {
         let tree = self
             .repo
-            .find_tree(from_oid(tree))
+            .find_tree(self.raw_oid(tree)?)
             .map_err(|e| backend("read the tree", &e))?;
 
         let mut entries = Vec::new();
@@ -658,7 +718,7 @@ impl GitBackend for LibGit2 {
     fn read_blob(&self, oid: Oid) -> Result<Vec<u8>, GitError> {
         let blob = self
             .repo
-            .find_blob(from_oid(oid))
+            .find_blob(self.raw_oid(oid)?)
             .map_err(|e| backend("read the blob", &e))?;
         Ok(blob.content().to_vec())
     }
@@ -685,7 +745,13 @@ impl GitBackend for LibGit2 {
 
         let mut builder = TreeUpdateBuilder::new();
         for entry in entries {
-            builder.upsert(&entry.path, from_oid(entry.oid), to_filemode(entry.mode));
+            builder
+                .upsert(
+                    &entry.path,
+                    self.raw_oid(entry.oid)?,
+                    to_filemode(entry.mode),
+                )
+                .map_err(|e| backend("add an entry to the tree", &e))?;
         }
 
         let base = self
@@ -702,12 +768,16 @@ impl GitBackend for LibGit2 {
         let signature = self.signature()?;
         let tree = self
             .repo
-            .find_tree(from_oid(tree))
+            .find_tree(self.raw_oid(tree)?)
             .map_err(|e| backend("read the tree", &e))?;
 
-        let parent_commits: Vec<_> = parents
+        let parent_ids = parents
             .iter()
-            .map(|p| self.repo.find_commit(from_oid(*p)))
+            .map(|p| self.raw_oid(*p))
+            .collect::<Result<Vec<_>, _>>()?;
+        let parent_commits: Vec<_> = parent_ids
+            .into_iter()
+            .map(|oid| self.repo.find_commit(oid))
             .collect::<Result<_, _>>()
             .map_err(|e| backend("read a parent commit", &e))?;
         let parent_refs: Vec<_> = parent_commits.iter().collect();
@@ -723,7 +793,7 @@ impl GitBackend for LibGit2 {
 
     fn set_ref(&self, name: &str, oid: Oid, reflog_message: &str) -> Result<(), GitError> {
         self.repo
-            .reference(name, from_oid(oid), true, reflog_message)
+            .reference(name, self.raw_oid(oid)?, true, reflog_message)
             .map_err(|e| backend("update the ref", &e))?;
         Ok(())
     }
@@ -766,7 +836,7 @@ impl GitBackend for LibGit2 {
             });
         }
         transaction
-            .set_target(name, from_oid(target), None, message)
+            .set_target(name, self.raw_oid(target)?, None, message)
             .map_err(|e| backend("prepare ref publication", &e))?;
         transaction
             .commit()
@@ -885,7 +955,7 @@ impl GitBackend for LibGit2 {
 
     fn is_ancestor(&self, ancestor: Oid, descendant: Oid) -> Result<bool, GitError> {
         self.repo
-            .graph_descendant_of(from_oid(descendant), from_oid(ancestor))
+            .graph_descendant_of(self.raw_oid(descendant)?, self.raw_oid(ancestor)?)
             .or_else(|_| Ok::<bool, GitError>(ancestor == descendant))
             .map(|is_descendant| is_descendant || ancestor == descendant)
     }
@@ -893,7 +963,7 @@ impl GitBackend for LibGit2 {
     fn ahead_behind(&self, local: Oid, upstream: Oid) -> Result<AheadBehind, GitError> {
         let (ahead, behind) = self
             .repo
-            .graph_ahead_behind(from_oid(local), from_oid(upstream))
+            .graph_ahead_behind(self.raw_oid(local)?, self.raw_oid(upstream)?)
             .map_err(|e| backend("compare the refs", &e))?;
         Ok(AheadBehind { ahead, behind })
     }
@@ -907,11 +977,11 @@ impl GitBackend for LibGit2 {
     ) -> Result<MergeOutcome, GitError> {
         let their_commit = self
             .repo
-            .find_commit(from_oid(commit))
+            .find_commit(self.raw_oid(commit)?)
             .map_err(|e| backend("read the commit to merge", &e))?;
         let annotated = self
             .repo
-            .find_annotated_commit(from_oid(commit))
+            .find_annotated_commit(self.raw_oid(commit)?)
             .map_err(|e| backend("prepare the merge", &e))?;
 
         let head = self.head_commit()?;
@@ -1002,7 +1072,7 @@ impl GitBackend for LibGit2 {
             .map_err(|e| backend("read the merged tree", &e))?;
         let head_commit = self
             .repo
-            .find_commit(from_oid(head_oid))
+            .find_commit(self.raw_oid(head_oid)?)
             .map_err(|e| backend("read HEAD", &e))?;
         let signature = self.signature()?;
 
@@ -1147,11 +1217,11 @@ impl GitBackend for LibGit2 {
     fn merge_preview(&self, ours: Oid, theirs: Oid) -> Result<MergePreview, GitError> {
         let our_commit = self
             .repo
-            .find_commit(from_oid(ours))
+            .find_commit(self.raw_oid(ours)?)
             .map_err(|e| backend("read the commit to merge into", &e))?;
         let their_commit = self
             .repo
-            .find_commit(from_oid(theirs))
+            .find_commit(self.raw_oid(theirs)?)
             .map_err(|e| backend("read the commit to merge", &e))?;
 
         // `merge_commits` produces an index of its own rather than the
@@ -1459,9 +1529,10 @@ impl GitBackend for LibGit2 {
         };
         // Full IDs must stay immutable even when an untrusted repository supplies
         // a same-named tag; cached acquisition uses the same exact-object rule.
-        if let Some(oid) = Oid::parse(reference) {
+        let format = self.object_format();
+        if let Some(oid) = Oid::parse(reference).filter(|oid| oid.format() == format) {
             self.repo
-                .find_commit(from_oid(oid))
+                .find_commit(self.raw_oid(oid)?)
                 .map_err(|_| missing())?;
             return Ok(Some(oid));
         }
@@ -1482,7 +1553,8 @@ impl GitBackend for LibGit2 {
             Err(e) if e.code() == ErrorCode::NotFound || e.code() == ErrorCode::InvalidSpec => {}
             Err(e) => return Err(backend("look up the pinned tag", &e)),
         }
-        if !(7..=40).contains(&reference.len()) || !reference.bytes().all(|c| c.is_ascii_hexdigit())
+        if !(7..=format.hex_len()).contains(&reference.len())
+            || !reference.bytes().all(|c| c.is_ascii_hexdigit())
         {
             return Ok(None);
         }
@@ -1521,13 +1593,17 @@ impl GitBackend for LibGit2 {
     fn commit_tree(&self, commit: Oid) -> Result<Oid, GitError> {
         let commit = self
             .repo
-            .find_commit(from_oid(commit))
+            .find_commit(self.raw_oid(commit)?)
             .map_err(|e| backend("read the commit", &e))?;
         Ok(to_oid(commit.tree_id()))
     }
 
     fn commit_tree_if_exists(&self, commit: Oid) -> Result<Option<Oid>, GitError> {
-        match self.repo.find_commit(from_oid(commit)) {
+        // A source may have changed format since this commit was recorded.
+        if commit.format() != self.object_format() {
+            return Ok(None);
+        }
+        match self.repo.find_commit(self.raw_oid(commit)?) {
             Ok(commit) => Ok(Some(to_oid(commit.tree_id()))),
             Err(error) if error.code() == ErrorCode::NotFound => Ok(None),
             Err(error) => Err(backend("read the commit", &error)),
@@ -1618,7 +1694,7 @@ impl GitBackend for LibGit2 {
     fn read_path(&self, tree: Oid, path: &str) -> Result<Option<Vec<u8>>, GitError> {
         let tree = self
             .repo
-            .find_tree(from_oid(tree))
+            .find_tree(self.raw_oid(tree)?)
             .map_err(|e| backend("read the tree", &e))?;
         match tree.get_path(Path::new(path)) {
             Ok(entry) => {
@@ -1639,7 +1715,7 @@ impl GitBackend for LibGit2 {
         }
         let tree = self
             .repo
-            .find_tree(from_oid(tree))
+            .find_tree(self.raw_oid(tree)?)
             .map_err(|e| backend("read the tree", &e))?;
         match tree.get_path(Path::new(path)) {
             Ok(entry) if entry.kind() == Some(ObjectType::Tree) => Ok(Some(to_oid(entry.id()))),
@@ -1678,7 +1754,7 @@ impl GitBackend for LibGit2 {
         let parents: Vec<git2::Commit<'_>> = match self.head_commit()? {
             Some(oid) => vec![
                 self.repo
-                    .find_commit(from_oid(oid))
+                    .find_commit(self.raw_oid(oid)?)
                     .map_err(|e| backend("read HEAD", &e))?,
             ],
             None => Vec::new(),
@@ -1753,7 +1829,9 @@ impl GitBackend for LibGit2 {
             .map_err(|e| backend("refresh attachment index", &e))?;
         let parent = self
             .head_commit()?
-            .map(|oid| self.repo.find_commit(from_oid(oid)))
+            .map(|oid| self.raw_oid(oid))
+            .transpose()?
+            .map(|oid| self.repo.find_commit(oid))
             .transpose()
             .map_err(|e| backend("read attachment parent", &e))?;
         let baseline = parent
@@ -1777,8 +1855,11 @@ impl GitBackend for LibGit2 {
         // HEAD entries (submodules and non-UTF-8 paths) without flattening them.
         let temporary = tempfile::tempdir_in(self.repo.path())
             .map_err(|e| attachment_io("prepare the isolated attachment index", e))?;
-        let mut isolated = git2::Index::open(&temporary.path().join("index"))
-            .map_err(|e| backend("open the isolated attachment index", &e))?;
+        let mut isolated = git2::Index::open_ext(
+            &temporary.path().join("index"),
+            to_object_format(self.object_format()),
+        )
+        .map_err(|e| backend("open the isolated attachment index", &e))?;
         if let Some(baseline) = &baseline {
             isolated
                 .read_tree(baseline)
@@ -1839,7 +1920,7 @@ impl GitBackend for LibGit2 {
             .write_all(&bytes)
             .map_err(|e| attachment_io("prepare the attachment index", e))?;
         transaction
-            .set_target(destination, from_oid(commit), None, message)
+            .set_target(destination, self.raw_oid(commit)?, None, message)
             .map_err(|e| backend("prepare attachment publication", &e))?;
         transaction
             .commit()
@@ -1900,13 +1981,27 @@ impl GitBackend for LibGit2 {
 // --- helpers ---------------------------------------------------------------
 
 fn to_oid(oid: git2::Oid) -> Oid {
-    let mut bytes = [0u8; 20];
-    bytes.copy_from_slice(oid.as_bytes());
-    Oid::from_bytes(bytes)
+    let bytes = oid.as_bytes();
+    match oid.object_format() {
+        git2::ObjectFormat::Sha256 => {
+            Oid::from_sha256(bytes.try_into().expect("a SHA-256 oid is 32 bytes"))
+        }
+        _ => Oid::from_bytes(bytes.try_into().expect("a SHA-1 oid is 20 bytes")),
+    }
 }
 
-fn from_oid(oid: Oid) -> git2::Oid {
-    git2::Oid::from_bytes(oid.as_bytes()).expect("a 20-byte array is always a valid oid")
+fn to_object_format(format: ObjectFormat) -> git2::ObjectFormat {
+    match format {
+        ObjectFormat::Sha1 => git2::ObjectFormat::Sha1,
+        ObjectFormat::Sha256 => git2::ObjectFormat::Sha256,
+    }
+}
+
+fn from_object_format(format: git2::ObjectFormat) -> ObjectFormat {
+    match format {
+        git2::ObjectFormat::Sha256 => ObjectFormat::Sha256,
+        _ => ObjectFormat::Sha1,
+    }
 }
 
 fn to_filemode(mode: FileMode) -> git2::FileMode {

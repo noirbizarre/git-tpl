@@ -2301,6 +2301,9 @@ pub struct AppliedMigration {
 }
 
 /// The result of an `update`.
+// Returned once per command and matched immediately, so boxing would only add
+// indirection to every construction and match.
+#[allow(clippy::large_enum_variant)]
 pub enum UpdateOutcome {
     /// The rendered tree was identical to the ref's tip; nothing was committed.
     ///

@@ -283,6 +283,8 @@ The area is `testing` rather than `test`, which is reserved for the diagnostic f
 | Code | Meaning |
 |---|---|
 | `tpl::git::not_a_repository` | The command needs a repository and there is none. |
+| `tpl::git::open_repository` | A repository exists but cannot be opened, for example because of its format or ownership. |
+| `tpl::git::object_format` | A source changed between SHA-1 and SHA-256. Run `git tpl cache clear SOURCE` and retry. |
 | `tpl::git::no_merge` | No merge is active; inspect `git status`. Local changes are preserved. |
 | `tpl::git::abort_failed` | Native Git could not abort; inspect its captured reason and preserve edits before retrying. |
 | `tpl::git::merge_failed` | Native integration failed; inspect Git's reason and status, then finish or abort any active merge. |

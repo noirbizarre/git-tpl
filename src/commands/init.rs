@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use tpl::git::libgit2::LibGit2;
-use tpl::git::{GitBackend, MergeOutcome};
+use tpl::git::{GitBackend, GitError, MergeOutcome};
 use tpl::gitconfig::{Overrides, Preferences};
 use tpl::ops::{self, OpError};
 use tpl::userconfig::UserConfig;
@@ -31,7 +31,7 @@ pub fn run(args: InitArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         // here, and a destination that is not yet a repository previews
         // without a project to seed from rather than failing.
         let base = Standalone::new(global)?;
-        let repo = LibGit2::discover(&destination).ok();
+        let repo = existing_repository(&destination)?;
         let root = repo.as_ref().and_then(|r| r.workdir().ok());
         let project = repo
             .as_ref()
@@ -64,7 +64,7 @@ pub fn run(args: InitArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         // `mkdir -p`, and an already-existing directory is a no-op rather
         // than an error.
         std::fs::create_dir_all(&destination).map_err(|e| write_failed(&destination, &e))?;
-        if LibGit2::discover(&destination).is_err() {
+        if existing_repository(&destination)?.is_none() {
             LibGit2::init(&destination)?;
         }
     } else if !destination.exists() {
@@ -461,4 +461,16 @@ fn dry_run(
         "files": files,
         "ignoredAnswers": ignored,
     }))
+}
+
+/// The repository containing `path`, or `None` when there is none.
+///
+/// Any other failure propagates: `--create` must never initialise over a
+/// repository that merely could not be opened.
+fn existing_repository(path: &std::path::Path) -> Result<Option<LibGit2>, GitError> {
+    match LibGit2::discover(path) {
+        Ok(repo) => Ok(Some(repo)),
+        Err(GitError::NotARepository { .. } | GitError::JujutsuNotColocated { .. }) => Ok(None),
+        Err(error) => Err(error),
+    }
 }

@@ -24,7 +24,11 @@ fn generated_schema() -> Value {
     for field in ["from", "source", "ref"] {
         constrain(child, field, json!({"minLength": 1}));
     }
-    constrain(child, "commit", json!({"pattern": "^[0-9a-fA-F]{40}$"}));
+    constrain(
+        child,
+        "commit",
+        json!({"pattern": "^([0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"}),
+    );
     schema
 }
 

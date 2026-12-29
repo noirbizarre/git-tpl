@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
-use super::{GitBackend, GitError, LibGit2, Oid};
+use super::{GitBackend, GitError, LibGit2, ObjectFormat, Oid};
 
 /// Failures of disposable source storage and explicit network policy.
 #[derive(Debug, Error, Diagnostic)]
@@ -35,7 +35,7 @@ pub enum CacheError {
     #[error("offline resolution requires a cached full commit ID, not `{reference}`")]
     #[diagnostic(
         code(tpl::cache::offline_reference),
-        help("Pass --ref with the full 40-character commit ID, or retry online.")
+        help("Pass --ref with the full commit ID, or retry online.")
     )]
     OfflineReference {
         /// Name that needs refreshing.
@@ -244,8 +244,18 @@ impl Access {
                 .tempdir_in(&entries)
                 .map_err(|e| io(&entries, e))?;
             let repo_path = staging.path().join("repo");
-            let repo = LibGit2::init_source_cache(&repo_path)?;
-            repo.refresh_source(source, wanted)?;
+            let mut repo = LibGit2::init_source_cache(&repo_path, ObjectFormat::Sha1)?;
+            // Asking the source for its format first would cost every SHA-1
+            // source a second connection, so learn it from the refusal.
+            match repo.refresh_source(source, wanted) {
+                Err(GitError::ObjectFormat { remote, .. }) => {
+                    drop(repo);
+                    fs::remove_dir_all(&repo_path).map_err(|e| io(&repo_path, e))?;
+                    repo = LibGit2::init_source_cache(&repo_path, remote)?;
+                    repo.refresh_source(source, wanted)?;
+                }
+                result => result?,
+            }
             write_metadata(
                 &repo_path,
                 &Metadata {
@@ -257,6 +267,13 @@ impl Access {
             fs::rename(&repo_path, &path).map_err(|e| io(&path, e))?;
         }
         let repo = LibGit2::open(&path).map_err(|_| CacheError::Corrupt { path: path.clone() })?;
+        // Forty characters only abbreviate a SHA-256 id: not an exact object.
+        let exact = exact.filter(|oid| oid.format() == repo.object_format());
+        if self.offline && exact.is_none() {
+            return Err(CacheError::OfflineReference {
+                reference: reference.unwrap_or("<default branch>").into(),
+            });
+        }
         let available = wanted.is_some_and(|oid| repo.complete_commit(oid).unwrap_or(false));
         if !created && !available {
             if self.offline {
