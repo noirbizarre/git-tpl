@@ -15,7 +15,7 @@ The initial integration exposed prompt-layout and text-input gaps resolved by ch
 
 Use choisir for text input, selection widgets and confirmations, and console for terminal primitives.
 Keep these dependencies at the binary edge rather than leak widget types into evaluation or operations.
-Use the published choisir 0.3.0 crate and its shared `MinimalTheme` and `PromptLayout`.
+Use the published choisir 0.5.1 crate and its shared `MinimalTheme` and `PromptLayout`.
 
 Choice and multi-choice questions use substring typeahead by default.
 Add an optional question-level `fuzzy = true` flag for noncontiguous matching.
