@@ -104,5 +104,5 @@ assert_cmd = "2"
 predicates = "3"
 tempfile = "3"
 insta = { version = "1", features = ["filters"] }
-rstest = "0.26"
+rstest = "0.29"
 pretty_assertions = "1"

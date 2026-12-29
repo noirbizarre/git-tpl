@@ -120,11 +120,15 @@ optional comprehensive check.
 
 ## Tasks
 
-Commit `Cargo.lock`: binary CI checks and installation use `--locked` to enforce
-the committed dependency versions. If the lockfile is missing in a fresh project,
-run `cargo generate-lockfile` before running these commands. Local build, test and
-lint tasks can update the lockfile; include those changes when intentionally
-updating dependencies.
+Commit `Cargo.lock`: local build, test, coverage and lint tasks use `--locked`,
+as does CI, to enforce the committed dependency versions without updating them.
+If the lockfile is missing in a fresh project, run `cargo generate-lockfile`
+before running these commands.
+
+Dependency updates are explicit: run `cargo update` (or `cargo update -p <package>`
+for a targeted update), review the `Cargo.lock` diff, run the relevant checks and
+commit the updated lockfile. After intentionally changing dependencies in
+`Cargo.toml`, update the lockfile explicitly before running locked tasks.
 
 `mise build` uses source/output freshness checks to avoid starting Cargo when
 nothing changed. Cargo handles incremental compilation whenever the task runs, with mbx caching.
@@ -133,7 +137,7 @@ and checks the debug binary and library outputs.
 Extend `tasks.build.sources` for external path dependencies or build assets.
 Adjust its outputs for custom target directories or compilation targets.
 After changing environment-only inputs such as `RUSTFLAGS` or `RUSTUP_TOOLCHAIN`,
-use `mise run --force build`. Use `mise exec -- cargo build` directly for one-off
+use `mise run --force build`. Use `mise exec -- cargo build --locked` directly for one-off
 profile/target options.
 
 | Command | What it does |
