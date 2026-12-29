@@ -245,7 +245,11 @@ run = """
 set -euo pipefail
 ref=refs/tpl/github-com-noirbizarre-rust-tpl
 if ! git show-ref --verify --quiet "$ref"; then
-  baseline=$(git log HEAD --topo-order -1 --format=%H \
+  # GitHub copies the render trailers into a pull request's merge message.
+  # Without the subject, that merge matches first and its whole project tree
+  # becomes the baseline, so the next update deletes every project file.
+  baseline=$(git log HEAD --topo-order -1 --format=%H --all-match \
+    --grep='^tpl: render ' \
     --grep='^Template-Source: https://github.com/noirbizarre/rust.tpl$')
   if [ -z "$baseline" ]; then
     echo 'No merged template rendering found; fetch the full project history first.' >&2
