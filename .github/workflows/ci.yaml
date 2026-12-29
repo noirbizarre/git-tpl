@@ -11,7 +11,7 @@ permissions:
 # GitHub defaults Windows steps to pwsh, which neither stops at the first
 # failing command nor reports anything but the last one's exit status — a
 # multi-command step there fails silently and the job goes green. bash is
-# present on all three runners and is invoked with `-e -o pipefail`.
+# present on every runner and is invoked with `-e -o pipefail`.
 defaults:
   run:
     shell: bash
@@ -63,7 +63,7 @@ jobs:
 
       # Keep Clippy enforcement after removing its expensive commit hook.
       - name: Lint Rust
-        run: mise exec -- cargo clippy --locked --all-targets --all-features -- -D warnings
+        run: mise run lint
 
       # Validate the release contract alongside the other configuration checks.
       - name: Install gh-ship
@@ -72,7 +72,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Validate the release setup
-        run: gh ship validate
+        run: mise run ship:validate
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -142,7 +142,7 @@ jobs:
         # short path: the workspace `target` junction points to that directory, so the files stay where the cache saves them.
         run: |
           if [ "$RUNNER_OS" = Windows ]; then export CARGO_TARGET_DIR="$DEV_DRIVE/target"; fi
-          cargo llvm-cov nextest --locked --profile ci --lcov --output-path lcov.info
+          mise run cover --profile ci --lcov --output-path lcov.info
 
       # Debug runs need raw inputs even when a corrupt profile prevents generating lcov.info.
       - name: Upload coverage artifacts
@@ -164,7 +164,7 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           files: lcov.info
-          # Flagging each leg keeps the three reports distinguishable, so a
+          # Flagging each leg keeps the reports distinguishable, so a
           # partial upload is visible rather than looking like a coverage drop.
           flags: ${{ matrix.os.flag }}
 

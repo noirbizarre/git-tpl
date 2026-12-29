@@ -76,7 +76,7 @@ depends = ["format", "lint", "lint:actions", "lint:md", "build", "test"]
 
 [tasks.build]
 description = "Build the binary"
-run = "cargo build"
+run = "cargo build --locked"
 sources = [
   "Cargo.toml",
   "Cargo.lock",
@@ -95,11 +95,12 @@ outputs = [
 [tasks.test]
 description = "Run tests (accepts nextest selectors)"
 raw_args = true
-run = "cargo nextest run"
+run = "cargo nextest run --locked"
 
 [tasks.cover]
 description = "Run tests with coverage"
-run = "cargo llvm-cov nextest"
+raw_args = true
+run = "cargo llvm-cov nextest --locked"
 
 [tasks.format]
 description = "Format the code"
@@ -120,7 +121,7 @@ depends = ["format:check"]
 
 [tasks.lint]
 description = "Lint the code"
-run = "cargo clippy --all-targets --all-features -- -D warnings"
+run = "cargo clippy --locked --all-targets --all-features -- -D warnings"
 
 [tasks.spell]
 description = "Check spelling"
@@ -136,7 +137,7 @@ run = "actionlint .github/workflows/*.yaml"
 description = "Lint all project Markdown"
 # Install the native binary only for this task; keep its version aligned with
 # the rumdl pre-commit hook in prek.toml.
-tools = { rumdl = "0.3.2" }
+tools = { rumdl = "0.4.5" }
 # The shared rumdl config excludes the generated root CHANGELOG.md.
 run = "rumdl check ."
 
@@ -159,13 +160,13 @@ depends = ["check", "docs:build"]
 [tasks.cli]
 description = "Run git-tpl from source"
 raw_args = true
-run = "cargo run --bin git-tpl --"
+run = "cargo run --locked --bin git-tpl --"
 
 # Retain raw argument forwarding for existing developer scripts.
 [tasks.tpl]
 description = "Run git-tpl from source (alias for cli)"
 raw_args = true
-run = "cargo run --bin git-tpl --"
+run = "cargo run --locked --bin git-tpl --"
 
 [tasks.setup]
 description = "Install git-tpl locally, into ~/.cargo/bin"
