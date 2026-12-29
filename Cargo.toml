@@ -177,7 +177,7 @@ indexmap = { version = "2", features = ["serde"] }
 # document streams are accepted, and `<<` auto-merges — so `format.rs` builds
 # an explicit `ParserConfig` to restore the strict, bounded behavior a remote
 # data source requires.
-noyalib = "0.0.64"
+noyalib = "0.0.65"
 # The answers digest recorded in the provenance trailers. `sha2` rather than a
 # faster non-cryptographic hash because the digest is written into Git history
 # and read back to decide whether a re-render is needed.
@@ -219,7 +219,7 @@ regex-lite = "0.1.9"
 [dev-dependencies]
 # The published authoring schema is generated and checked only in tests, never at runtime.
 schemars = { version = "1", features = ["indexmap2", "semver1"] }
-jsonschema = { version = "0.64", default-features = false }
+jsonschema = { version = "0.68", default-features = false }
 assert_cmd = "2"
 predicates = "3"
 insta = { version = "1", features = ["filters"] }
