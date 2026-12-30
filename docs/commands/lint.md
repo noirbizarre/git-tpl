@@ -54,6 +54,7 @@ segment renders to `.yaml`, which is non-empty, is not `.` or `..`, and contains
 Every check the renderer makes passes, and it writes a file called `.yaml`.
 
 Two such files collide, and `tpl::render::collision` names them both. **One is silent.**
+Lint reports two paths that can become the same name as `tpl::lint::collision`, without rendering.
 
 The fix is to put the whole name inside the block:
 
@@ -230,6 +231,15 @@ The fix is to rename the question or computed value.
 A warning rather than an error, and reported regardless of whether a `when` is present right now: the collision
 is invisible either way, and adding a `when` to an already-declared name later would reopen the hole with no new
 warning to catch it.
+
+### Notes and migrations
+
+- `tpl::lint::missing_note_file`: `note_file` names a path the template repository does not contain.
+- `tpl::lint::invalid_migration`: a file in `migrations/` is not valid TOML, or does not follow the
+  [migration format](../reference/migrations.md).
+- `tpl::lint::missing_migration_file`: a migration's `message_file` names a path the repository does not contain.
+
+All three are errors. A path that contains an expression is not checked.
 
 ## Data declarations, not runtime loading
 

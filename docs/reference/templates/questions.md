@@ -304,6 +304,11 @@ when = "{{ project_type == 'application' }}"
 default = true
 ```
 
+!!! warning "Write the braces"
+
+    Text without `{{ }}` or `{% %}` is not evaluated. `when = "false"` and `when = "with_ci"` are both non-empty
+    text, which counts as true, so the question is always asked. Write `when = "{{ with_ci }}"`.
+
 A question whose `when` is false is **not asked, and has no value**.
 It is absent from the context, not null or false.
 
@@ -477,7 +482,7 @@ syntax and namespace errors still fail when the manifest is loaded, even for ski
 Precedence, highest first:
 
 ```
---answer  >  --answers-from  >  answers in .config/git.tpl.toml (update only)
+--answer  >  --answers-from  >  answers in .config/git.tpl.toml (update, pull, switch, dirty previews)
           >  [defaults] (only when asked)  >  default_from (only when asked)
           >  default
 ```

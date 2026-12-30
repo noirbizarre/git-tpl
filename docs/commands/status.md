@@ -88,6 +88,9 @@ Use `git tpl diff --dirty` for a content-sensitive merge preview without committ
 | `1` | An error. |
 | `2` | Something is pending — the template or a composed child moved, or the ref is not merged. |
 
+Invalid command-line arguments also exit with `2`, before the command runs and without a report.
+In CI, use `--json` to tell them apart: only a report has `pending`.
+
 `pending` is true when the template moved, a composed child moved, or an existing rendered ref is unmerged.
 Unknown availability does not set either movement flag, so exit `0` alone does not verify freshness.
 Resolution failures, including unavailable sources or missing trust, can leave availability unknown.

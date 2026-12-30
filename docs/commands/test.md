@@ -55,7 +55,8 @@ Migration cases still execute their declarative upgrade when recording.
 
 Progress goes to stderr; `--quiet` and `--json` suppress it.
 `--verbose` streams case command output live.
-GitHub Actions receives grouped progress and failure annotations automatically.
+GitHub Actions receives grouped progress and failure annotations automatically, on stdout,
+where it reads workflow commands.
 
 Exit status is `0` when all selected cases pass and `1` for failed cases or a run that could not start.
 Under `--json`, `ok: true` means the command ran; inspect `summary.failed` to determine whether the suite passed.
