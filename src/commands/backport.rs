@@ -41,8 +41,8 @@ pub fn run(args: BackportArgs, global: &GlobalArgs) -> Result<u8, OpError> {
     // off — it is not attempted, and the line refuses exactly as it did before.
     // `--unsubstitute` is the decision taken in advance, and is how CI opts in.
     //
-    // The tty check is here and nowhere else in the tree, on purpose.
-    // Elsewhere `tpl.interactive` is enough, because a prompt that cannot run
+    // The tty is checked before asking here and nowhere else, on purpose.
+    // For any other prompt, `tpl.interactive` is enough, because a prompt that cannot run
     // fails the command and the user finds out. Here a failed prompt would read
     // as a refusal and silently shrink the patch, so "can I actually ask?" has
     // to be answered before anything is attempted rather than after.
@@ -284,7 +284,7 @@ enum Reversing {
 
 /// The rule, in one place.
 ///
-/// `tty` is consulted here and nowhere else in the tree. Elsewhere
+/// `tty` decides whether to ask here and nowhere else. For any other prompt,
 /// `tpl.interactive` is enough, because a prompt that cannot run fails the
 /// command and the user finds out. Here a failed prompt would read as a refusal
 /// and silently shrink the patch, so "can I actually ask?" has to be answered

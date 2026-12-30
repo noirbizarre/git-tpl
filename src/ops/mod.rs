@@ -1423,8 +1423,9 @@ fn render_resolved_preparing(
 
 /// Resolve, evaluate and render — everything short of touching a ref.
 ///
-/// Shared by `init`, `update` and `--dry-run`, so all three cannot disagree
-/// about what a rendering is. A thin wrapper over [`render_files`]: the only
+/// The library's entry point. `init` and `update` reach the same rendering
+/// through their own preparation, so none can disagree about what a rendering
+/// is. A thin wrapper over [`render_files`]: the only
 /// thing it adds is writing the bytes into the project as Git objects.
 #[allow(clippy::too_many_arguments)]
 pub fn render(

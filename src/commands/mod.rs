@@ -167,9 +167,8 @@ pub struct Session {
     /// The user's own preferences, read once per command.
     ///
     /// Read here rather than in `ops` so that the library never touches the
-    /// environment, and so that the four call sites — `init`, `init --dry-run`,
-    /// `update`, `update --dry-run` — cannot come to disagree about which file
-    /// they read.
+    /// environment, and so that no two commands, or a command and its
+    /// dry run, can come to disagree about which file they read.
     pub user: UserConfig,
 }
 
@@ -290,10 +289,9 @@ pub fn answering<'a>(
 /// Refuse supplied answers that name no question, under `--strict-answers`.
 ///
 /// A thin wrapper over [`tpl::ops::enforce_strict_answers`]: `render` and
-/// `context` are the only commands that reach this point before writing
-/// anything, so they are the only two that can still refuse here. `init`,
-/// `update`, `diff --dirty` and `show --dirty` call the same `ops::` function
-/// directly, earlier, before either writes a commit.
+/// `context`, and the dry runs of `init` and `update`, write nothing, so they can
+/// still refuse here. The commands that write a commit call the same `ops::`
+/// function directly, before they do.
 pub fn enforce_strict_answers(
     args: &AnswerArgs,
     ignored: &[String],
@@ -375,8 +373,8 @@ pub fn report_ignored(out: &Reporter, ignored: &[String]) {
 ///
 /// The last two are applied by `ops::update`, which is the only place that has
 /// a recorded configuration to merge. Stated and implemented once here so that
-/// the four call sites — `init`, `init --dry-run`, `update`,
-/// `update --dry-run` — cannot come to disagree about the order.
+/// no two commands, or a command and its dry run, can come to disagree about
+/// the order.
 pub fn supplied(args: &AnswerArgs) -> Result<tpl::answers::SuppliedAnswers, OpError> {
     let mut out = BTreeMap::new();
 

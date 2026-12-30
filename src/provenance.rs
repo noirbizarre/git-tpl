@@ -268,7 +268,7 @@ impl Provenance {
                 keys::EXTENDS => {
                     // Split from the *right*: an scp-style Git URL
                     // (`git@host:path`) can itself contain an `@`, but the
-                    // trailing `@<short-sha>` never does, so `rsplit_once` is
+                    // trailing `@<commit>` never does, so `rsplit_once` is
                     // the one split that is always unambiguous here — the
                     // same reasoning `Data-Source`'s `name = value` avoids by
                     // using a different separator, applied to a value that
@@ -358,7 +358,7 @@ pub struct Recorded {
     pub answers_digest: Option<String>,
     /// The data sources, as `(name, trailer)`.
     pub data: Vec<(String, String)>,
-    /// The ancestor chain, as `(source, short-sha)` pairs, nearest parent
+    /// The ancestor chain, as `(source, commit)` pairs, nearest parent
     /// first — the same shape `data` already takes for the same reason: this
     /// is text a person or an older git-tpl may have written, not a value
     /// this crate re-resolved.
@@ -659,7 +659,7 @@ mod tests {
     }
 
     /// An scp-style Git URL contains its own `@`, so the source and the
-    /// trailing `@<short-sha>` must be split from the right, not the left.
+    /// trailing `@<commit>` must be split from the right, not the left.
     #[test]
     fn an_scp_style_ancestor_source_round_trips() {
         let provenance = Provenance {

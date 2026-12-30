@@ -72,7 +72,7 @@ learned private incremental reuse are also enabled. For concurrent agents or
 test suites, optionally add `[scheduler] tests = true` in workspace `.mbx.toml`;
 it schedules tests, not their outcomes. Review nextest timeouts if tests queue.
 
-Intel Macs use plain Cargo because MBX 1.28 does not ship an Intel macOS executable.
+Intel Macs use plain Cargo because MBX does not ship an Intel macOS executable.
 The Intel CI/release legs retain that fallback and their native runner.
 
 This feature disables automatic collection and managed target placement through
@@ -292,7 +292,7 @@ mise tpl:merge         # take it
 It can record newly answered questions in `.config/git.tpl.toml`, unstaged.
 Rendered changes reach your branch only through the merge.
 
-Mise installs a pinned released git-tpl through cargo-binstall, independently of the build under development.
+Mise installs a pinned released git-tpl, independently of the build under development.
 In a fresh clone, the tasks restore the missing template ref from merged render history before updating it.
 Use a full clone, or `git fetch --unshallow` if needed, so that ancestry is available.
 The scheduled template workflow reports drift without merging or publishing changes.
@@ -302,7 +302,7 @@ archive layouts and Windows ZIPs, runtime man/completion generation, both AUR pa
 These are ordinary Git customizations; marker comments do not create protected regions.
 A fix that belongs to every project belongs in the template.
 
-Files carrying template-owned content — `mise.toml`, `prek.toml`, `Cargo.toml` —
+Files carrying template-owned content — `mise.toml`, `prek.toml`, `.config/rumdl.toml` —
 have project-specific section markers. Add below them, or put global mise
 tools between the begin/end project-specific tools markers. Git's 3-way merge
 then preserves your additions across updates. A fix that belongs to every
