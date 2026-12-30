@@ -15,7 +15,8 @@ use thiserror::Error;
 use crate::git::GitBackend;
 use crate::template::{Manifest, ManifestError};
 
-/// A chain deeper than this — leaf plus ancestors — is rejected.
+/// A template with more ancestors than this is rejected. The leaf itself is
+/// not counted.
 ///
 /// A constant, not part of the manifest format: raising it later costs
 /// nothing, since no template author writes a number anywhere. Chosen
@@ -59,8 +60,8 @@ pub enum ExtendsError {
         path: Vec<String>,
     },
 
-    /// The chain is deeper than [`MAX_DEPTH`].
-    #[error("`[extends]` chain is deeper than {limit} layers")]
+    /// The chain has more ancestors than [`MAX_DEPTH`].
+    #[error("`[extends]` chain has more than {limit} ancestors")]
     #[diagnostic(
         code(tpl::extends::depth),
         help("split the chain, or flatten an intermediate layer into its own parent")

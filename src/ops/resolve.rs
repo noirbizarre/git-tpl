@@ -247,8 +247,7 @@ impl Resolved {
                 .zip(recorded)
                 .all(|(a, (source, commit))| {
                     a.source == *source
-                        && (7..=40).contains(&commit.len())
-                        && commit.bytes().all(|b| b.is_ascii_hexdigit())
+                        && ExtendsProvenance::is_commit_id(commit)
                         && a.repo
                             .resolve_revision(commit, source)
                             .is_ok_and(|oid| oid == a.revision)
@@ -426,7 +425,8 @@ impl Resolved {
 pub struct Request<'a> {
     /// Any Git URL, or a path on this machine.
     pub source: &'a str,
-    /// Branch, tag or commit. `None` means the remote's default branch.
+    /// Branch, tag or commit. `None` means the remote's default branch for a URL,
+    /// and the checked-out branch for a local path.
     pub reference: Option<&'a str>,
     /// Override the manifest's rendered subdirectory.
     pub root: Option<&'a str>,
@@ -730,7 +730,7 @@ fn resolve_ancestors(
         confirm_ancestor(&declared.source, ancestors.len(), user, trust)?;
 
         let layer = resolve_layer(
-            &declared.source,
+            &access.locate(&declared.source),
             Some(&declared.rev),
             None,
             false,

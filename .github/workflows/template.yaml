@@ -40,7 +40,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # git-tpl comes from mise.toml, pinned and provenance-verified.
+      # git-tpl comes from mise.toml, at the version pinned in mise.lock.
       - uses: jdx/mise-action@v5
         with:
           cache: true

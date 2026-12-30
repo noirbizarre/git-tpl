@@ -58,21 +58,20 @@ The two modes this gives you are both first-class:
 
 ```console
 $ git tpl push
-To github.com:acme/my-project
- * [new ref]  refs/tpl/github-com-noirbizarre-rust-library-template -> refs/tpl/github-com-noirbizarre-rust-library-template
+Pushed refs/tpl/my-template to origin.
 ```
 
 ## Divergence
 
 ```console
 $ git tpl push
+tpl::git::diverged
 
-Cannot push refs/tpl/github-com-noirbizarre-rust-library-template: the remote copy has diverged.
-
-  local   4f2c1a9  (2 commits not on the remote)
-  remote  9a8b7c6  (1 commit not local)
-
-Preserve both histories. No automatic reconciliation operation is available.
+  x `refs/tpl/my-template` has diverged from the remote
+  help: local is 2 ahead and 1 behind. Preserve both histories: no automatic
+        rendered-ref reconciliation is available. Merging
+        refs/remotes/origin/tpl/my-template into the project does not advance
+        refs/tpl/my-template; do not force or reset either history
 ```
 
 There is no `--force`.
@@ -113,5 +112,5 @@ Use `git tpl push` to publish an existing rendering or retry a failed push after
 
 ## Machine-readable output
 
-`git tpl --json push` emits its outcome on stdout as a single JSON object, with the prose on stderr.
+`git tpl --json push` emits its outcome on stdout as a single JSON object, instead of the human-readable report.
 The payload is described in [JSON output](../reference/json.md#push).

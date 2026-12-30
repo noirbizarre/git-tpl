@@ -250,6 +250,24 @@ fn segment_matches(pattern: &str, value: &str) -> bool {
     }
 }
 
+/// The home directory, if this machine has one.
+///
+/// `USERPROFILE` is the Windows fallback libgit2 itself uses. Git for Windows
+/// usually exports `HOME`, but nothing guarantees it. An empty value is unset:
+/// joined to a path, it would name something under the current directory.
+///
+/// One function because there were three, and they disagreed about both.
+pub fn home() -> Option<PathBuf> {
+    first_home(|name| std::env::var_os(name))
+}
+
+fn first_home(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Option<PathBuf> {
+    ["HOME", "USERPROFILE"]
+        .into_iter()
+        .find_map(|name| var(name).filter(|value| !value.is_empty()))
+        .map(PathBuf::from)
+}
+
 /// The XDG config directory, if this machine has one.
 ///
 /// `$XDG_CONFIG_HOME` first, then `$HOME/.config`. Hand-written rather than
@@ -268,14 +286,9 @@ pub fn config_home() -> Option<PathBuf> {
     {
         return Some(PathBuf::from(value));
     }
-    // `USERPROFILE` is the Windows fallback libgit2 itself uses. Git for
-    // Windows usually exports `HOME`, but nothing guarantees it, and without
-    // this a Windows user's global ignore file would simply not be found —
+    // Without a home, a global ignore file would simply not be found —
     // silently including files `git add -A` leaves out.
-    let home = ["HOME", "USERPROFILE"]
-        .into_iter()
-        .find_map(|name| std::env::var_os(name).filter(|value| !value.is_empty()))?;
-    Some(PathBuf::from(home).join(".config"))
+    Some(home()?.join(".config"))
 }
 
 impl UserConfig {
@@ -387,6 +400,19 @@ impl UserConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_empty_home_falls_back_to_the_windows_profile() {
+        let lookup = |home: &'static str, profile: Option<&'static str>| {
+            first_home(move |name| match name {
+                "HOME" => Some(home.into()),
+                _ => profile.map(Into::into),
+            })
+        };
+        assert_eq!(lookup("/me", Some("/profile")), Some("/me".into()));
+        assert_eq!(lookup("", Some("/profile")), Some("/profile".into()));
+        assert_eq!(lookup("", None), None);
+    }
 
     #[test]
     fn an_empty_file_parses_to_the_empty_configuration() {

@@ -213,6 +213,17 @@ A JSON parser reads them back as the original characters.
 
 Values are never converted to JSON automatically, whatever the name of the file or partial.
 
+### Writing HTML and XML
+
+Values are never escaped automatically either, including in a partial named `.html.jinja` or `.xml.jinja`.
+Use `escape` where a value may contain `<`, `>`, `&` or quotes:
+
+```jinja
+<title>{{ project_name | escape }}</title>
+```
+
+See [ADR-064](../../architecture/adr/064-no-automatic-escaping.md).
+
 ### Adding filters and globals
 
 **The set of filters and globals is deliberately small and closed by review.**

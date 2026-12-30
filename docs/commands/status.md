@@ -65,14 +65,15 @@ Run `git tpl fetch` to refresh that copy, then review its provenance and ancestr
 Fetching alone never advances your local rendered ref.
 
 **Worktree** — clean or dirty.
-`update` does not care, but `merge` does.
+`update` and `merge` accept unstaged edits, and `merge` refuses staged changes.
+`update --merge` and `switch --merge` need a clean worktree.
 
 ## Options
 
 | Option | Meaning |
 |---|---|
 | `--dirty` | Resolve the template's working tree and conservatively mark it as needing a re-render. Local templates only. |
-| [`--json`](../reference/json.md) | A global flag. The report on stdout as one object; everything else on stderr. |
+| [`--json`](../reference/json.md) | A global flag. The report on stdout as one object, instead of the human-readable report. Warnings still go to stderr. |
 
 `--dirty` conservatively reports `templateMoved: true` whenever dirty input resolves,
 even if the working tree is clean or its rendered content would be unchanged.
@@ -86,6 +87,9 @@ Use `git tpl diff --dirty` for a content-sensitive merge preview without committ
 | `0` | No pending changes detected; availability may be unknown. |
 | `1` | An error. |
 | `2` | Something is pending — the template or a composed child moved, or the ref is not merged. |
+
+Invalid command-line arguments also exit with `2`, before the command runs and without a report.
+In CI, use `--json` to tell them apart: only a report has `pending`.
 
 `pending` is true when the template moved, a composed child moved, or an existing rendered ref is unmerged.
 Unknown availability does not set either movement flag, so exit `0` alone does not verify freshness.

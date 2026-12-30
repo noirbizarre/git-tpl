@@ -57,9 +57,11 @@ b = "{{ a }}"
 ```
 
 ```
-Cyclic dependency in template `rust-library`.
+tpl::graph::cycle
 
-  computed.a → computed.b → computed.a
+  x cyclic dependency: computed.a → computed.b → computed.a
+  help: a question's `when`, `default` or `choices_from` may only reference
+        values resolved before it
 ```
 
 ### With `[extends]`
@@ -138,12 +140,11 @@ They share a namespace, so one would silently shadow the other and which one won
 order.
 
 ```
-Name collision in template `rust-library`.
+tpl::manifest::name_collision
 
-  `package_name` is declared both as a question and as a computed value.
-
-  Answers and computed values share one namespace, so a template cannot
-  tell them apart. Rename one.
+  x `package_name` is declared both as a question and as a computed value
+  help: answers and computed values share one namespace, so a template cannot
+        tell them apart. Rename one.
 ```
 
 ## Computed values are not recorded

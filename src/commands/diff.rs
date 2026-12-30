@@ -5,14 +5,15 @@ use std::process::Command;
 use tpl::git::GitBackend;
 use tpl::ops::{self, OpError};
 
-use super::{Session, answering, report_ignored, report_ignored_paths, supplied, trust};
+use super::{Session, answering, report_ignored, report_ignored_paths, supplied, trust, write_out};
 use crate::cli::{ColorChoice, DiffArgs, GlobalArgs};
 use crate::prompt::{Confirmer, Interactive};
 use crate::theme::{muted, warning};
 
 /// Announce the paths a merge could not resolve on its own.
 ///
-/// Chrome, not data: it goes where `say` goes, so a piped patch stays a patch.
+/// Chrome, not data: it goes to stderr, so a piped patch stays a patch. It is
+/// a warning all the same, so `--quiet` keeps it.
 /// The exit code stays zero — a conflicting preview is a correct answer to the
 /// question asked, and the whole point of looking before merging.
 fn report_conflicts(ctx: &Session, conflicts: &[String]) {
@@ -24,7 +25,7 @@ fn report_conflicts(ctx: &Session, conflicts: &[String]) {
     } else {
         "files"
     };
-    ctx.out.say(warning(
+    ctx.out.alert(warning(
         &ctx.out.theme,
         &format!(
             "{} {files} would conflict; shown with conflict markers",
@@ -33,7 +34,7 @@ fn report_conflicts(ctx: &Session, conflicts: &[String]) {
     ));
     for path in conflicts {
         ctx.out
-            .say(muted(&ctx.out.theme, &format!("         {path}")));
+            .alert(muted(&ctx.out.theme, &format!("         {path}")));
     }
     ctx.out.blank();
 }
@@ -92,11 +93,14 @@ pub fn run(args: DiffArgs, global: &GlobalArgs) -> Result<u8, OpError> {
             return Ok(code(false));
         }
         report_conflicts(&ctx, &preview.conflicts);
-        for c in &preview.changes {
-            // Paths go to stdout: `git tpl diff --name-only | xargs` is an
-            // obvious thing to do, and it must not receive decoration.
-            println!("{}", c.path);
-        }
+        // Paths go to stdout: `git tpl diff --name-only | xargs` is an
+        // obvious thing to do, and it must not receive decoration.
+        let paths: String = preview
+            .changes
+            .iter()
+            .map(|c| format!("{}\n", c.path))
+            .collect();
+        write_out(paths.as_bytes())?;
         return Ok(code(true));
     }
 

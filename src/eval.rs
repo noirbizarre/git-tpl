@@ -118,7 +118,7 @@ pub enum EvalError {
     #[diagnostic(
         code(tpl::eval::bad_choices),
         help(
-            "`{reference}` resolved to {found}; `choices_from` must point at an array of scalars"
+            "`{reference}` resolved to {found}; `choices_from` must point at an array of strings or `{{ value, label, help }}` tables"
         )
     )]
     BadChoices {
@@ -1149,13 +1149,11 @@ pub fn environment_with(
             .expect("the default delimiters are valid"),
     );
 
-    // The `json` feature also quotes every value in an included partial named
-    // like `ci.yaml.jinja` or `package.json.jinja`, while the same text in a
-    // rendered file stays unquoted. Only an explicit `tojson` produces JSON.
-    env.set_auto_escape_callback(|name| match minijinja::default_auto_escape_callback(name) {
-        minijinja::AutoEscape::Json => minijinja::AutoEscape::None,
-        other => other,
-    });
+    // MiniJinja chooses an escaping from the name of an included partial:
+    // `page.html.jinja` escapes HTML and `ci.yaml.jinja` quotes as JSON, while
+    // the same text in a rendered file stays as written. A partial must not
+    // change meaning with its name, so only an explicit filter escapes. ADR-064.
+    env.set_auto_escape_callback(|_| minijinja::AutoEscape::None);
 
     // The set of registered filters is closed; both filters are pure functions of their input.
     // A candidate qualifies only if it is pure, deterministic, and reaches

@@ -31,7 +31,7 @@ pub enum ConfigError {
     #[diagnostic(
         code(tpl::config::changed),
         help(
-            "review the current configuration and rerun update; no rendered ref or configuration was changed"
+            "review the current configuration and rerun the command; no rendered ref or configuration was changed"
         )
     )]
     Changed {
@@ -136,7 +136,8 @@ pub struct TemplateRef {
     /// Any Git URL, or a path on this machine.
     pub source: String,
 
-    /// Branch, tag or commit. `None` means the remote's default branch.
+    /// Branch, tag or commit. `None` means the remote's default branch for a URL,
+    /// and the checked-out branch for a local path.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub r#ref: Option<String>,
 

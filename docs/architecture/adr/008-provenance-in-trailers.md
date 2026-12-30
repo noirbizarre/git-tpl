@@ -2,6 +2,9 @@
 
 **Status:** accepted
 
+[ADR-038](038-compose-pinned-sibling-templates.md) and [ADR-053](053-one-shot-rendered-files.md) extend this decision with trailers for composed children and one-shot files.
+Project configuration also records the commits of composed children.
+
 ## Context
 
 A rendered commit needs to record what produced it: the template source, the resolved revision, the answers, which

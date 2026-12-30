@@ -220,7 +220,7 @@ Precedence, highest first:
 ```
 1.  --answer
 2.  --answers-from                    (the last file given wins)
-3.  answers in .config/git.tpl.toml   (update only)
+3.  answers in .config/git.tpl.toml   (update, pull, switch and dirty previews)
 4.  [defaults]                        ← this file
 5.  default_from
 6.  the question's own default
@@ -275,7 +275,10 @@ failed is exactly the retry logic that produces incomprehensible authentication 
 
 Templates whose network data sources are reached without asking you first — both [remote](data/remote.md) URLs
 and [Git](data/git.md) repositories.
-An entry names a *template*, and covers everything that template declares.
+An entry names a *template*, and covers every data source that template declares.
+It does not cover the other repositories the template builds on: each remote
+[`[extends]`](templates/format.md#extends) ancestor and each remote [`[[compose]]`](templates/composition.md) child
+needs an entry that matches its own source, or `--trust` for the whole invocation.
 
 ```toml
 [trust]
@@ -317,8 +320,8 @@ omission.
 
 **What trust gates.** Only what a template asks git-tpl to do on its behalf, which today means any network access
 its data sources require — a [remote](data/remote.md) fetch, a [Git](data/git.md) source's clone — plus cloning a
-remote [`[extends]`](templates/format.md#extends) ancestor, which is the same kind of network access, gated the
-same way, checked once per ancestor as the chain is discovered rather than once for the whole template.
+remote [`[extends]`](templates/format.md#extends) ancestor or `[[compose]]` child, which is the same kind of network
+access, gated the same way, checked once per repository rather than once for the whole template.
 Rendering never requires trust, because a template cannot execute anything, trusted or not.
 
 Note the name: the project file is `git.tpl.toml`, mirroring `git tpl`; this one is named after the binary.
@@ -408,7 +411,10 @@ See [`git tpl diff`](../commands/diff.md#your-git-display-settings) for pager an
 | `XDG_CACHE_HOME` | Absolute cache home; Git source objects live under `git-tpl`. Relative or empty values are ignored. |
 | `GIT_TPL_CACHE_DIR` | Absolute Git source cache root; `--cache-dir` takes precedence. |
 | `HOME` | The fallback for the above: `$HOME/.config`. Also where default SSH keys (`~/.ssh/id_ed25519` and the rest) are looked up when a git remote needs authenticating. |
-| `USERPROFILE` | The Windows fallback for `HOME`, and the one libgit2 itself uses. Git for Windows usually exports `HOME`, but nothing guarantees it. |
+| `USERPROFILE` | The Windows fallback when `HOME` is unset or empty, and the one libgit2 itself uses. Git for Windows usually exports `HOME`, but nothing guarantees it. |
+| `SSH_AUTH_SOCK` | The SSH agent used when a git remote needs authenticating, tried before the default keys. |
+| `ALL_PROXY`, `HTTPS_PROXY`, `HTTP_PROXY` | The proxy for [HTTP data sources](data/remote.md), in upper or lower case. The first one set, in this order, is used for every request. Cloning and fetching Git repositories does not use them. |
+| `NO_PROXY` | Hosts reached without that proxy. |
 | `NO_COLOR` | [no-color.org](https://no-color.org). Presence is the signal, whatever the value. |
 | `FORCE_COLOR` / `CLICOLOR_FORCE` | [force-color.org](https://force-color.org) and [bixense.com/clicolors](https://bixense.com/clicolors/) respectively — treated as aliases for the same signal, as the (now-deprecated) clicolors standard itself recommends. Either, with any value but `0`, forces colour. |
 | `TERM` | `dumb` means no colour. |

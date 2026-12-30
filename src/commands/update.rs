@@ -118,19 +118,16 @@ pub(super) fn execute(
             // The id is not in the outcome, because nothing was created. It is
             // still what the caller asked about, so read it back off disk.
             let (id, ref_name) = ops::identify(&ctx.root)?;
-            let mut result = serde_json::json!({
+            serde_json::json!({
                 "result": "upToDate",
                 "id": id.as_str(),
                 "ref": ref_name,
                 "template": config.template.source,
                 "revision": crate::report::revision(Some(&reference), Some(revision), Some(dirty)),
                 "answersChanged": answers_changed,
+                "composedChanged": composed_changed,
                 "ignoredAnswers": ignored_answers,
-            });
-            if composed_changed {
-                result["composedChanged"] = true.into();
-            }
-            result
+            })
         }
 
         UpdateOutcome::Updated {
@@ -263,7 +260,7 @@ pub(super) fn execute(
                 None
             };
 
-            let mut result = serde_json::json!({
+            serde_json::json!({
                 "result": "updated",
                 "id": id.as_str(),
                 "ref": id.ref_name(),
@@ -277,16 +274,13 @@ pub(super) fn execute(
                 "revision": crate::report::revision(Some(&reference), Some(revision), Some(dirty)),
                 "changes": crate::report::changes(&changes),
                 "answersChanged": answers_changed,
+                "composedChanged": composed_changed,
                 "startedNewHistory": started_new_history,
                 "migrations": crate::report::migrations(&migrations),
                 "movedCommit": moved_commit.map(|oid| oid.to_hex()),
                 "ignoredAnswers": ignored_answers,
                 "pushed": pushed,
-            });
-            if composed_changed {
-                result["composedChanged"] = true.into();
-            }
-            result
+            })
         }
     };
 

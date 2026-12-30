@@ -10,7 +10,8 @@ Personal `[defaults]` pre-fill interactive prompts in standalone `render` and `c
 Repository-derived machine seeds still require a project, and personal defaults never apply under `--defaults`.
 
 `--answers-from <path>` supplies answers from a TOML, JSON or YAML file, on `git tpl init`, `git tpl update`,
-`git tpl render`, `git tpl context`, and on the `--dirty` previews of `git tpl diff` and `git tpl show`.
+`git tpl pull`, `git tpl switch`, `git tpl render`, `git tpl context`,
+and on the `--dirty` previews of `git tpl diff` and `git tpl show`.
 
 ```console
 $ git tpl init https://github.com/noirbizarre/rust-library-template \
@@ -83,7 +84,8 @@ extension:
 
 YAML matters here specifically: `.copier-answers.yml` and most hand-written house-defaults files are YAML, and
 requiring a `yq` step first would have undercut the point of the flag.
-It is YAML 1.2, so `no` is the string `"no"` — see [About YAML](data/index.md#about-yaml).
+It is YAML 1.2, so `no` is the string `"no"`, and its size is limited — see
+[About YAML](data/index.md#about-yaml).
 
 ## Types are preserved
 
@@ -148,7 +150,7 @@ The whole chain, highest first:
 --answer
   >  the last --answers-from
   >  earlier --answers-from
-  >  answers recorded in .config/git.tpl.toml   (update only)
+  >  answers recorded in .config/git.tpl.toml   (update, pull, switch and dirty previews)
   >  [defaults] in ~/.config/git-tpl/config.toml
   >  the question's default_from
   >  the question's default

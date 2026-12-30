@@ -26,7 +26,8 @@ project.
    `tests/update.rs` fingerprints `HEAD`, the index and the worktree, including expected configuration edits.
    Explicit `update --merge` and `switch --merge` run ordinary merge as a separate command-layer phase (ADR-050).
 
-2. **Rendering is deterministic.** Same template revision, answers, data and retained one-shot baseline → identical tree.
+2. **Rendering is deterministic.** Same git-tpl version, template revision, answers, data and retained one-shot
+   baseline → identical tree.
    The baseline is the previous rendered tree and cumulative capture trailers, never the user's worktree (ADR-053).
    This is what makes an unchanged template produce no commit.
    Never introduce a timestamp, an environment read, a hash-map
@@ -70,6 +71,7 @@ src/
 ├── context.rs       the shared evaluation context
 ├── graph.rs         the dependency DAG
 ├── eval.rs          expression evaluation and prompting
+├── eval/demand.rs   loading data only when an expression uses it (ADR-047)
 ├── render.rs        the tree walk
 ├── answers.rs       --answers-from files
 ├── userconfig.rs    ~/.config/git-tpl/config.toml
@@ -79,9 +81,11 @@ src/
 ├── note.rs          terminal-safe rendering of a template's note (ADR-019)
 ├── migration.rs     discovering and applying template migrations (ADR-024)
 ├── suggest.rs       "did you mean?"
+├── schema.rs        test-only checks for the published schemas
 ├── data/            data sources
 ├── git/             the Git abstraction
 │   ├── mod.rs       GitBackend — our types, never git2's
+│   ├── cache.rs     reusable source objects and network policy (ADR-045)
 │   ├── ignore.rs    .gitignore evaluation, ours not libgit2's (ADR-017)
 │   └── libgit2.rs   the only implementation
 ├── ops/             orchestration, one function per command
@@ -89,7 +93,11 @@ src/
 │   ├── resolve.rs   fetching a template to a revision, and its `[extends]` chain (ADR-034)
 │   ├── extends.rs   merging an `[extends]` chain's manifests into one (ADR-034)
 │   ├── compose.rs   rendering pinned sibling module templates without sharing their answer namespace (ADR-038)
+│   ├── once.rs      one-shot files, retained from rendered history (ADR-053)
+│   ├── switch.rs    replacing the attached template, keeping its history (ADR-050)
+│   ├── log.rs       template commits since the applied rendering
 │   ├── backport.rs  the patch that carries a fix upstream (ADR-020)
+│   ├── backport_trace.rs  source snapshots a backport is proved against (ADR-054)
 │   ├── hunks.rs     hunk selection, by prompt or by name (ADR-023, ADR-037)
 │   ├── unsubstitute.rs  reversing a substitution in a change (ADR-022)
 │   └── testing.rs   running a template's own tests (ADR-016)
@@ -113,9 +121,10 @@ commit and an ADR.
 **`src/git/mod.rs`** — adding to the trait is right; adding a `git2` type to a signature is not.
 
 **`src/ops/`** — this is where the commands' semantics live: `mod.rs` for the commands that need one function, a
-file of its own for the ones that do not — `backport`, `testing`, `resolve`, `extends`. Not every file of its own is
-a command, though: `hunks` and `unsubstitute` are mechanisms `backport` uses internally, never invoked as an
-operation in their own right, so they carry no `Error` enum or `tpl::<name>::*` diagnostics catalogue entry of their
+file of its own for the ones that do not — `backport`, `log`, `switch`, `testing`, `resolve`, `extends`.
+Not every file of its own is a command, though: `hunks` and `unsubstitute` are mechanisms `backport` uses internally,
+never invoked as an operation in their own right,
+so they carry no `Error` enum or `tpl::<name>::*` diagnostics catalogue entry of their
 own — their failures are `backport`'s failures. `extends` is the same shape as `resolve` in this respect, not the
 same shape as `hunks`: it has its own `ExtendsError` and its own `tpl::extends::*` codes, because a chain fails in
 ways specific to it. A change to a command-shaped file almost certainly needs a documentation change in
@@ -154,6 +163,8 @@ produced by `ops::describe_revision` — never by a `format!` at the call site, 
 to disagree. The config key and CLI flag stay `ref`, because that is what a user writes. The `--json` `revision`
 field (`src/report.rs::revision`) is the object `{reference, commit, dirty}`, not a bare `String` — the same rule,
 applied to a Rust field, would forbid the string form this object replaces.
+The exception is an `[extends]` entry of `context` and `status`, whose `revision` is a full commit ID: an ancestor is
+recorded without the name asked for. Changing it would break callers.
 
 **Errors are typed and actionable.** `thiserror` for the library, `miette` at the binary edge. A diagnostic must
 carry the two things the user does not already know: what specifically failed, and what to do. Compare:
@@ -217,7 +228,9 @@ The type becomes a changelog heading, so choose it as if someone will read it in
 mise run ci
 ```
 
-Formatting, Clippy, spelling, workflow and documentation linting, tests and the documentation build. Same as CI.
+Formatting, Clippy, spelling, workflow and documentation linting, every commit hook, tests and the documentation build.
+CI also runs what needs another environment:
+the other platforms, the minimum supported Rust version, the release builds and the release contract.
 
 ## Maintaining this project's template
 

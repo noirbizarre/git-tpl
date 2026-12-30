@@ -42,7 +42,8 @@ and `module_path` answers `modules/jira` and `modules/confluence`.
 `path = "sources"` for its `sources` list and `path = "integrations"` for its `integrations` list;
 those render as `sources/pi` and `integrations/pi`, even if the IDs match.
 It is a literal repository-relative directory (nested safe names are allowed), not an expression;
-absolute paths, empty segments, `.`/`..`, `.git`, separators other than `/`, and control characters are rejected.
+each segment may contain only ASCII letters, digits, `-`, `_` and `.`, and the whole path at most 240 characters.
+Absolute paths, empty segments, `.`, `..` and `.git` are rejected.
 Without it, `module_path` remains `modules/<id>` for backwards compatibility.
 To use those injected answers, the child declares `module_name` and `module_path` as string questions.
 These are instance-aware authoring conventions, not mandatory declarations validated by composition:
@@ -53,12 +54,17 @@ If it also declares `version` or `memcastle`, an answer of the same name in the 
 All other child questions use their own defaults and do not pollute the parent's recorded answer namespace.
 
 The source may be a local Git repository or a URL.
+A relative path is located from the project root, or from the current directory when there is no project.
 An expression can choose it from a parent question, which lets template tests use a local sibling repository
 while normal projects use a published template URL.
 The `ref` may be a branch, tag or commit.
 Each child source requires its own network trust decision; trusting the parent does not trust the children.
 Persistent parent trust covers only the parent's data requests.
 Children and their ancestors need their own matching trust entries or explicit invocation-wide `--trust`.
+A list may select at most 32 modules.
+An ID has at most 48 characters: lowercase ASCII letters, digits and `-`, neither starting nor ending with `-`.
+Each `[[compose]]` entry must name a different list question in `from`.
+A template that [extends](format.md#extends) another does not inherit its `[[compose]]` entries.
 IDs must be unique within each list, but separate lists may use the same ID.
 For example, a source and an integration named `pi` may both write different files under `modules/pi/`.
 If they write the same file path, composition refuses the collision rather than choosing a winner.
@@ -85,7 +91,7 @@ To add a module later, edit the `modules` answer in `.config/git.tpl.toml`, run 
 review `git tpl diff`, and run `git tpl merge`.
 When a child branch advances without changing rendered files, `update` still records its commit and appends a
 provenance-only rendered-ref commit; removing all modules drops the child's recorded commit without fetching it.
-`update` still only moves `refs/tpl/*`; Git performs the merge into the worktree.
+`update` writes no rendered file to the worktree; Git performs the merge.
 For a project with a manually overlaid integration, add its ID to the `integrations` answer and update as usual.
 Git preserves project-specific files when the new child adds different paths; if both sides add the same path,
 resolve the ordinary merge conflict before committing.

@@ -54,7 +54,7 @@ jobs:
     steps:
       # `rust` and `cmake` are only needed to build the source package, but
       # installing them unconditionally keeps one step for both matrix legs.
-      # `cmake` because git2 is built with `vendored-libgit2`.
+      # `cmake` because `aws-lc-sys`, the TLS library under `ureq`, depends on it.
       - name: Install dependencies
         run: pacman -Syu --needed --noconfirm git openssh github-cli namcap rust cmake
 
@@ -100,8 +100,8 @@ jobs:
               # .SRCINFO must carry a checksum for every declared `arch`.
               sed -i "s/@SHA256_X86_64@/$(checksum "git-tpl_${TAG}_linux-amd64.tar.gz")/" build/PKGBUILD
               sed -i "s/@SHA256_AARCH64@/$(checksum "git-tpl_${TAG}_linux-arm64.tar.gz")/" build/PKGBUILD
-              # Not a release asset: the archives hold the binary and nothing
-              # else, so the licence is fetched from the tag and hashed here.
+              # Not a release asset: the archives do not contain the licence, so
+              # it is fetched from the tag and hashed here.
               license=$(curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${TAG}/LICENSE" | sha256sum | cut -d' ' -f1)
               sed -i "s/@SHA256_LICENSE@/${license}/" build/PKGBUILD
               ;;

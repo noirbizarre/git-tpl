@@ -174,6 +174,11 @@ fn a_child_extends_a_parent_of_the_other_format(
     assert_eq!(project.read("child.txt"), "child\n");
     let message = project.commit_message("refs/tpl/child");
     assert!(message.contains("Template-Extends: "), "{message}");
+
+    // The trailer holds a full id, so its length depends on the parent's own format.
+    project.write("parent.txt", "edited\n");
+    project.commit_all("local edit");
+    tpl(&project, &["backport"]).success().says("edited");
 }
 
 #[rstest]

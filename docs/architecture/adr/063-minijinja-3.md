@@ -4,6 +4,8 @@
 
 **Relates to:** [ADR-003](003-minijinja-only.md), [ADR-006](006-no-runtime-context.md)
 
+[ADR-064](064-no-automatic-escaping.md) extends the rule against automatic JSON escaping to HTML and XML.
+
 ## Context
 
 MiniJinja is the only template engine, so its behavior is part of what a template author relies on.

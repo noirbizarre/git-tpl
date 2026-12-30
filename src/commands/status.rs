@@ -3,7 +3,7 @@
 use tpl::gitconfig::Preferences;
 use tpl::ops::{self, OpError};
 
-use super::Session;
+use super::{Session, report_ignored_paths};
 use crate::cli::{GlobalArgs, StatusArgs};
 use crate::theme::{command, field, transition};
 
@@ -22,6 +22,7 @@ pub fn run(args: StatusArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         &ctx.access,
         args.dirty,
     )?;
+    report_ignored_paths(&ctx.out, &status.ignored);
 
     if global.json {
         println!("{}", crate::report::success(json(&status)));
@@ -95,22 +96,19 @@ fn print_text(ctx: &Session, status: &ops::Status) {
                 .available_composed
                 .as_ref()
                 .and_then(|available| available.iter().find(|item| item.from == child.from));
-            let rendered = format!(
-                "{} at {} ({})",
-                child.source,
-                child.reference,
-                child.revision.short()
-            );
+            let describe = |child: &tpl::provenance::ComposedRevision| {
+                format!(
+                    "{} at {}",
+                    child.source,
+                    ops::describe_revision(&child.reference, child.revision)
+                )
+            };
+            let rendered = describe(child);
             let line = match current {
                 Some(latest) if latest.revision != child.revision => transition(
                     &ctx.out.theme,
                     &rendered,
-                    &format!(
-                        "{} at {} ({})",
-                        latest.source,
-                        latest.reference,
-                        latest.revision.short()
-                    ),
+                    &describe(latest),
                     Some("child has moved"),
                 ),
                 _ => rendered,

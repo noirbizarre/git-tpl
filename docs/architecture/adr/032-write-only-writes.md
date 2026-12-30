@@ -2,6 +2,8 @@
 
 **Status:** accepted
 
+**Narrowed by:** [ADR-036](036-shard-and-record-durations.md), which adds a second flag that writes: `--record-durations`.
+
 **Supersedes:** the "it never suppresses an `expect` failure" clause of [ADR-016](016-template-tests-are-data.md).
 
 **Narrows:** [ADR-027](027-test-case-commands.md)'s "commands run by default" to a run that is not `--write`.

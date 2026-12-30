@@ -80,10 +80,10 @@ pub(super) fn present(
             ctx.out.blank();
             for path in paths {
                 ctx.out
-                    .say(format!("CONFLICT (content): Merge conflict in {path}"));
+                    .alert(format!("CONFLICT (content): Merge conflict in {path}"));
             }
             ctx.out.blank();
-            ctx.out.say(warning(
+            ctx.out.alert(warning(
                 &ctx.out.theme,
                 "automatic merge failed; fix conflicts and then commit the result.",
             ));

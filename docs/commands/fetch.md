@@ -28,12 +28,11 @@ plain — including for contributors who never run git-tpl and never configured 
 
 ```console
 $ git tpl fetch
-From github.com:acme/my-project
- * [new ref]  refs/tpl/github-com-noirbizarre-rust-library-template -> origin/tpl/github-com-noirbizarre-rust-library-template
 
 The remote copy is 2 commit(s) ahead of your local ref.
 
-Review its provenance and ancestry before conditionally fast-forwarding the local rendered ref.
+  Review its provenance and ancestry before conditionally fast-forwarding the local rendered ref.
+  See https://noirbizarre.github.io/git-tpl/commands/fetch/#fast-forwarding-an-existing-local-ref
 ```
 
 Fetching **never** moves your local `refs/tpl/<id>`.
@@ -121,5 +120,5 @@ When the local ref is missing but a shared copy was fetched, fetch reports that 
 and leaves the local ref absent.
 The other states remain `synced`, `ahead`, `behind` and `diverged`.
 
-`git tpl --json fetch` emits its outcome on stdout as a single JSON object, with the prose on stderr.
+`git tpl --json fetch` emits its outcome on stdout as a single JSON object, instead of the human-readable report.
 The payload is described in [JSON output](../reference/json.md#fetch).

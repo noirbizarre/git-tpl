@@ -53,7 +53,7 @@ see the [manifest format](templates/format.md) for parsing rules.
 | `tpl::resolve::cache` | Legacy template-cache preparation failure; current persistent storage uses `tpl::cache::*`. |
 | `tpl::extends::unpinned` | An `[extends].rev` resolves to a branch rather than a tag or a commit. See [ADR-034](../architecture/adr/034-template-inheritance.md). |
 | `tpl::extends::cycle` | An `[extends]` chain revisits a template it has already resolved. |
-| `tpl::extends::depth` | An `[extends]` chain is deeper than the limit. |
+| `tpl::extends::depth` | A template has more than 8 `[extends]` ancestors. |
 | `tpl::extends::remove_missing` | `[extends].remove` names a path the parent does not have. |
 | `tpl::extends::untrusted` | A remote `[extends]` ancestor was not authorised. Pass `--trust`, add the template to `[trust]`, or answer the confirmation interactively — unlike `tpl::data::untrusted`, a `git tpl test` case's own `trust` field never grants this; see [ADR-034](../architecture/adr/034-template-inheritance.md). |
 | `tpl::extends::cancelled` | The confirmation for a remote `[extends]` ancestor was cancelled. |
@@ -180,7 +180,7 @@ These two are about the flags rather than the template, so they are raised as er
 |---|---|
 | `tpl::config::missing` | No `.config/git.tpl.toml`. The repository has no template attached. |
 | `tpl::config::null_answer` | A persisted answer contains null, which TOML cannot represent. Supply a non-null value accepted by the question. |
-| `tpl::config::changed` | Configuration changed during rendering; review it and rerun update. Nothing was published. |
+| `tpl::config::changed` | Configuration changed during rendering; review it and rerun the command. Nothing was published. |
 | `tpl::config::parse` | `.config/git.tpl.toml` is not valid TOML. |
 | `tpl::config::io` | It could not be read or written. |
 | `tpl::config::serialise` | It could not be written back. |

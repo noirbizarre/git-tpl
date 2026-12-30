@@ -15,6 +15,7 @@ use clap::CommandFactory;
 use clap_mangen::Man;
 use tpl::ops::OpError;
 
+use super::write_out;
 use crate::cli::{Cli, GlobalArgs, ManArgs};
 
 /// The section every command-line tool belongs in.
@@ -35,7 +36,11 @@ pub fn run(args: ManArgs, _global: &GlobalArgs) -> Result<u8, OpError> {
     cmd.build();
 
     match args.out_dir.as_deref() {
-        None => render(&cmd, &mut io::stdout()).map_err(|e| failed("<stdout>", &e))?,
+        None => {
+            let mut page = Vec::new();
+            render(&cmd, &mut page).map_err(|e| failed("<stdout>", &e))?;
+            write_out(&page)?;
+        }
         Some(dir) => write_pages(&cmd, dir)?,
     }
 

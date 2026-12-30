@@ -1423,8 +1423,9 @@ fn render_resolved_preparing(
 
 /// Resolve, evaluate and render — everything short of touching a ref.
 ///
-/// Shared by `init`, `update` and `--dry-run`, so all three cannot disagree
-/// about what a rendering is. A thin wrapper over [`render_files`]: the only
+/// The library's entry point. `init` and `update` reach the same rendering
+/// through their own preparation, so none can disagree about what a rendering
+/// is. A thin wrapper over [`render_files`]: the only
 /// thing it adds is writing the bytes into the project as Git objects.
 #[allow(clippy::too_many_arguments)]
 pub fn render(
@@ -2077,7 +2078,7 @@ fn template_note_context(
     };
 
     let path = crate::eval::render_string(declared, context, "note_file", &partials)?;
-    let path = path.trim();
+    let path = crate::git::tree_path(path.trim());
 
     // A path that renders to nothing is a template choosing to say nothing for
     // these answers — `note_file = "{% if ci %}notes/ci.md{% endif %}"`. That is
@@ -2138,7 +2139,7 @@ fn migration_message(
     };
 
     let path = crate::eval::render_string(declared, context, &migration.path, partials)?;
-    let path = path.trim();
+    let path = crate::git::tree_path(path.trim());
 
     // A path that renders to nothing is the migration choosing to say
     // nothing for these answers — the same reading `template_note` gives
@@ -2699,6 +2700,9 @@ pub struct Status {
     pub worktree_clean: bool,
     /// How many renderings the ref holds.
     pub rendering_count: usize,
+    /// Files a `.gitignore` removed from a `--dirty` template, as every other
+    /// `--dirty` command reports them.
+    pub ignored: Vec<String>,
 }
 
 impl Status {
@@ -2854,6 +2858,9 @@ pub fn status(
         remote,
         worktree_clean: project.is_clean()?,
         rendering_count,
+        ignored: resolved
+            .map(|template| template.ignored)
+            .unwrap_or_default(),
     })
 }
 
@@ -3809,6 +3816,7 @@ mod tests {
             remote: None,
             worktree_clean: true,
             rendering_count: 1,
+            ignored: Vec::new(),
         };
         assert!(!status.is_pending());
     }
@@ -3832,6 +3840,7 @@ mod tests {
             remote: None,
             worktree_clean: true,
             rendering_count: 1,
+            ignored: Vec::new(),
         };
 
         assert!(

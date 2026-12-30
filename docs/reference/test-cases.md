@@ -6,7 +6,9 @@ For writing and maintaining a suite, follow the [testing guide](../usage/testing
 ## A case
 
 Cases are files in `tests/` at the template repository root, in TOML, JSON or YAML.
-The file's stem is the case name.
+The file's stem is the case name, so `minimal.toml` and `minimal.json` cannot both exist.
+Only files directly in `tests/` are cases: a file in a subdirectory, or a symbolic link, is ignored without a
+warning.
 
 ```toml
 # tests/minimal.toml
@@ -396,6 +398,7 @@ Supporting hints and patch lines nest further beneath the explanation they belon
 forwarded live, exactly as it writes it — ANSI included. The final report no longer repeats a failed command's
 captured output in that case, since it was already shown as it happened; `--json` is unaffected either way, and
 always carries it.
+A failed command's report keeps the last 64 KiB of each stream.
 
 Under `--write`, no `[commands]` run at all (see [Snapshots](#snapshots)), so there is nothing for `-v` to stream
 live. In its place, `-v` shows the same coloured unified diff a normal run's snapshot-mismatch failure already

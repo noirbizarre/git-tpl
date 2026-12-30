@@ -35,10 +35,9 @@ fn main() -> ExitCode {
     let result = match cli.command {
         Command::New => commands::new(&cli.global),
         Command::Cache(args) => commands::cache(args, &cli.global),
-        // Every command returns its own exit code. `status` is the only one
-        // that returns anything but SUCCESS, but splitting the authority — the
-        // code in `status` and in `main` for the rest — is how the two come to
-        // disagree the day a second command grows a code of its own.
+        // Every command returns its own exit code. Most only return SUCCESS,
+        // but deciding some codes here and others in `status`, `lint`, `test`
+        // and `diff` is how the two would come to disagree.
         Command::Init(args) => commands::init(args, &cli.global),
         Command::Update(args) => commands::update(args, &cli.global),
         Command::Switch(args) => commands::switch(args, &cli.global),

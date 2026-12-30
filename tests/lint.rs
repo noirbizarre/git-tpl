@@ -1168,3 +1168,24 @@ fn a_move_naming_a_path_that_may_not_exist_anywhere_is_not_a_lint_error() {
     let output = scratch.lint(&template.source(), &[]).success();
     assert!(codes(&output).is_empty(), "{:?}", codes(&output));
 }
+
+/// Every path a template names is relative to its repository, so `./` is
+/// accepted for a note and a migration message as it is for data.
+#[test]
+fn a_leading_current_directory_is_accepted_in_note_and_message_paths() {
+    let world = common::World::with_shared_template(
+        "name = 'demo'\nnote_file = './NEXT.md'\n",
+        &[("a.txt", "one\n")],
+        &[("NEXT.md", "Read the guide.\n")],
+    );
+    let source = world.template.source();
+    common::tpl(&world.project, &["lint", &source]).success();
+    world.init(&[]).success().says("Read the guide.");
+
+    world.add_migration("001-note.toml", "message_file = './NEXT.md'\n");
+    common::tpl(&world.project, &["lint", &source]).success();
+    let update = common::tpl(&world.project, &["--json", "update", "--defaults"])
+        .success()
+        .json();
+    assert_eq!(update["migrations"][0]["message"], "Read the guide.\n");
+}

@@ -8,8 +8,10 @@ So the rule is absolute:
 
 !!! info "The determinism guarantee"
 
-    The same template revision, answers, data and retained one-shot baseline produce a byte-identical tree.
-    Always, on every platform.
+    With one version of git-tpl, the same template revision, answers, data and retained one-shot baseline produce a
+    byte-identical tree on every platform.
+    An upgrade that changes the template engine can change the tree:
+    see [ADR-063](adr/063-minijinja-3.md).
 
 For an initial or standalone render, the retained baseline is empty.
 History-aware renders explicitly carry initialized [one-shot files](../reference/templates/format.md#files) from the previous
@@ -87,7 +89,7 @@ If a compelling case for runtime values appears, it will arrive as an explicit, 
 template non-deterministic and records that fact in the commit trailers.
 Not as an ambient global.
 
-## Remote data is the remaining hazard
+## Data outside the template is the remaining hazard
 
 A template that loads data over HTTP is only as reproducible as that URL.
 git-tpl records which data sources contributed to a rendering in the commit trailers, so you can always tell what
@@ -95,7 +97,10 @@ a tree was built from — and a source may declare a `sha256`, which turns a cha
 than a silently different tree.
 See [Reproducing a rendering](../usage/reproducibility.md).
 
-Local data — files in the template repository — has no such problem.
+Data read from the project has the same problem: it can change independently of the template,
+including through uncommitted files.
+
+Data read from the template repository does not.
 It is read from the template's Git tree at the resolved revision, so it is pinned by the template revision itself,
 exactly like the template files.
 

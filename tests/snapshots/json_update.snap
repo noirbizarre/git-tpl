@@ -31,6 +31,7 @@ exit: 0
     }
   ],
   "answersChanged": false,
+  "composedChanged": false,
   "startedNewHistory": false,
   "migrations": [],
   "movedCommit": null,

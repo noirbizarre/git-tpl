@@ -132,5 +132,5 @@ Which is genuinely ambiguous, and genuinely wants a human.
 
 ## Machine-readable output
 
-`git tpl --json merge` emits its outcome on stdout as a single JSON object, with the prose on stderr.
+`git tpl --json merge` emits its outcome on stdout as a single JSON object, instead of the human-readable report.
 The payload is described in [JSON output](../reference/json.md#merge).

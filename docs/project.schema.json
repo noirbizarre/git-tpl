@@ -40,7 +40,7 @@
           "type": "string"
         },
         "ref": {
-          "description": "Branch, tag or commit. `None` means the remote's default branch.",
+          "description": "Branch, tag or commit. `None` means the remote's default branch for a URL,\nand the checked-out branch for a local path.",
           "type": [
             "string",
             "null"

@@ -2,6 +2,9 @@
 
 **Status:** accepted
 
+[ADR-047](047-demand-driven-data.md) extends this decision:
+the graph still sets the question order, and data loads only when an expression uses it.
+
 ## Context
 
 Questions depend on each other.

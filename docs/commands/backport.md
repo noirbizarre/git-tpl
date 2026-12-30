@@ -72,7 +72,7 @@ Updated refs/tpl/my-template
 
   modified  ci.yml
 
-Your working tree was not modified.
+  Your rendered worktree files were not modified.
 
 $ git tpl merge
 Merged refs/tpl/my-template into the current branch
@@ -266,7 +266,8 @@ README.md → template/README.md.jinja
      -Tag it.
      +Tag it, then push the tag.
 
-Send which hunks of `README.md`? (Space toggles, Enter confirms.)
+Send which hunks of `README.md`?
+Space toggles, Enter confirms. Everything is selected to begin with.
 > [x] 1  @@ -1,4 +1,5 @@  +2 −0
   [ ] 2  @@ -8,3 +9,3 @@  +1 −1
 ```
@@ -304,7 +305,7 @@ prompt is not read as "send nothing", because it is just as likely to have been 
 
 ### Choosing hunks without a terminal
 
-`-p` needs somewhere to show the hunks, so under `--json`, through a pipe, or with `tpl.interactive false` it is
+`-p` needs somewhere to show the hunks, so under `--json`, with stderr redirected, or with `tpl.interactive false` it is
 **refused** rather than ignored:
 
 ```console
@@ -343,7 +344,7 @@ Four rules make this safe to run unattended:
 - **A file you did not name sends nothing.**
   `-p` starts from "everything" because a person is there to take things out.
   With nobody to ask, "everything I did not mention" is the reading that ships a change you never saw.
-- **An id is derived from the hunk's content and its path**, not from its position.
+- **An id is derived from the hunk, its path and both complete versions of the file**, not from its position.
   The same worktree gives the same ids on every run, and a file edited since the listing gives different ones.
 - **A name that matches nothing is refused**, with `tpl::backport::unknown_hunk`, even when the other names were
   fine.
@@ -403,9 +404,11 @@ $ git tpl backport
 It keeps `{{ project_name }}` and sends the rest of the line to
 `README.md.jinja`.
 
-Send this line upstream? [yes/no]
+Send this line upstream?
+It renders back to your file exactly. Whether it is right for every other project is what only you can say.
 ```
 
+Yes and No are buttons, and Yes is selected to begin with.
 Answer **no** and the file refuses with `substituted_region`, exactly as it would have without the offer.
 
 ### Why it asks
@@ -528,6 +531,7 @@ is [ADR-020](../architecture/adr/020-backport-is-a-patch.md).
 | `<pathspec>...` | Limit the backport to these paths. A file the template does not produce is only considered when named here. |
 | `--exclude <glob>` | Leave these paths out. Repeatable. `*` does not cross a `/`, `**` does. |
 | `-o`, `--output <file>` | Write the patch here instead of to stdout. |
+| `--output-dir <dir>` | Write one mailbox per owning repository, and a manifest, into a new directory. Conflicts with `-o` and `--list-hunks`. See [Several owning repositories](#several-owning-repositories). |
 | `--trust` | Fetch the template's [remote data sources](../reference/data/index.md) without confirming. Per invocation; nothing is recorded. |
 | `-p`, `--patch` | Choose which hunks to send, one file at a time. Needs a terminal; refused under `--json` or with `tpl.interactive false`. See [Choosing hunks](#choosing-hunks). |
 | `--list-hunks` | List the hunks that could be sent, with ids, and emit no patch. Needs no terminal. See [Naming hunks in advance](#naming-hunks-in-advance). |
@@ -539,7 +543,7 @@ See [What it compares](#what-it-compares).
 
 ## Machine-readable output
 
-`git tpl --json backport` emits its outcome on stdout as a single JSON object, with the prose on stderr.
+`git tpl --json backport` emits its outcome on stdout as a single JSON object, instead of the human-readable report.
 The patch travels *in* the payload as `patch`, rather than beside it — stdout under `--json` is one JSON object,
 always.
 The payload is described in [JSON output](../reference/json.md#backport).

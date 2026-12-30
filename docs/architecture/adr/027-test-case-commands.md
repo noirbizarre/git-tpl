@@ -2,6 +2,9 @@
 
 **Status:** accepted
 
+**Narrowed by:** [ADR-028](028-test-case-trust.md) for the "Gating" section, [ADR-032](032-write-only-writes.md) under `--write`,
+and [ADR-033](033-test-case-git-sandbox.md) for a case that sets `git`.
+
 **Related exception:** [ADR-039](039-native-diff-presentation.md) permits native Git diff presentation at the command edge.
 
 **Supersedes:** the "no `command` key" clause of [ADR-016](016-template-tests-are-data.md)

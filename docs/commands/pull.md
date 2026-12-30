@@ -15,7 +15,8 @@ For an inspect-first workflow, use [`update`](update.md), [`diff`](diff.md), the
 
 ## Phase ordering
 
-1. Verify that the local `refs/tpl/<id>` exists.
+1. Verify that the local `refs/tpl/<id>` exists, that nothing is staged, and that no Git operation is in progress.
+   Unstaged edits are allowed. Staged changes are refused with `tpl::git::dirty_index` before anything is rendered.
 2. Run update with the supplied answers and options.
 3. If explicitly enabled by `--push` or `tpl.autoPush`, push a newly created rendering.
 4. Merge the current local rendered-ref tip, even if update created no new commit.

@@ -4,7 +4,7 @@ use std::io::IsTerminal;
 
 use tpl::ops::{self, Backport, OpError};
 
-use super::Session;
+use super::{Session, write_out};
 use crate::cli::{BackportArgs, GlobalArgs};
 use crate::prompt::{Chooser, Confirmer, Reverser};
 use crate::theme::{child, command, diff_summary, field, headline, muted, warning};
@@ -41,8 +41,8 @@ pub fn run(args: BackportArgs, global: &GlobalArgs) -> Result<u8, OpError> {
     // off — it is not attempted, and the line refuses exactly as it did before.
     // `--unsubstitute` is the decision taken in advance, and is how CI opts in.
     //
-    // The tty check is here and nowhere else in the tree, on purpose.
-    // Elsewhere `tpl.interactive` is enough, because a prompt that cannot run
+    // The tty is checked before asking here and nowhere else, on purpose.
+    // For any other prompt, `tpl.interactive` is enough, because a prompt that cannot run
     // fails the command and the user finds out. Here a failed prompt would read
     // as a refusal and silently shrink the patch, so "can I actually ask?" has
     // to be answered before anything is attempted rather than after.
@@ -156,7 +156,7 @@ pub fn run(args: BackportArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         // The patch is data, so it goes to stdout and nowhere else. Everything
         // above went to stderr precisely so that this stays pipeable straight
         // into `git am`.
-        print!("{}", result.patch);
+        write_out(result.patch.as_bytes())?;
     }
 
     Ok(crate::exit::SUCCESS)
@@ -284,7 +284,7 @@ enum Reversing {
 
 /// The rule, in one place.
 ///
-/// `tty` is consulted here and nowhere else in the tree. Elsewhere
+/// `tty` decides whether to ask here and nowhere else. For any other prompt,
 /// `tpl.interactive` is enough, because a prompt that cannot run fails the
 /// command and the user finds out. Here a failed prompt would read as a refusal
 /// and silently shrink the patch, so "can I actually ask?" has to be answered
@@ -448,7 +448,7 @@ fn print_plan(ctx: &Session, result: &Backport) {
             ctx.out.say(child(&child(&field(
                 &ctx.out.theme,
                 "owner",
-                &format!("{owner} at {revision}"),
+                &format!("{owner} at {}", revision.short()),
             ))));
         }
         for hunk in &file.hunks {

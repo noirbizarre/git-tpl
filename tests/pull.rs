@@ -15,6 +15,8 @@ fn pull_publishes_append_only_history_and_merges_it_in_one_invocation() {
     let output = tpl(&world.project, &["--json", "pull", "--defaults"]).success();
     let json = output.json();
     assert_eq!(output.stdout.lines().count(), 1);
+    // Present even when false, as a dry run already reports it.
+    assert_eq!(json["update"]["composedChanged"], false);
     assert_eq!(json["update"]["result"], "updated");
     assert_eq!(json["merge"]["result"], "merged");
     let tip = world.project.rev_parse(&world.ref_name());
@@ -29,6 +31,7 @@ fn pull_publishes_append_only_history_and_merges_it_in_one_invocation() {
         .success()
         .json();
     assert_eq!(json["update"]["result"], "upToDate");
+    assert_eq!(json["update"]["composedChanged"], false);
     assert_eq!(json["merge"]["result"], "upToDate");
     assert_eq!(world.project.working_state(), before);
 }
@@ -222,4 +225,27 @@ fn pull_rejects_preview_abort_and_incompatible_template_selection_flags() {
         args.extend(extra);
         assert_eq!(tpl(&world.project, &args).failure().code, 2);
     }
+}
+
+#[test]
+fn staged_changes_are_refused_before_the_rendered_ref_moves() {
+    let world = World::new();
+    world.init(&[]).success();
+    world.move_template();
+    world.project.write("staged.txt", "mine\n");
+    world.project.git(&["add", "staged.txt"]);
+    let tip = world.project.rev_parse(&world.ref_name());
+    let before = world.project.working_state();
+
+    let json = tpl(&world.project, &["--json", "pull", "--defaults"])
+        .failure()
+        .json();
+
+    assert_eq!(json["error"]["code"], "tpl::git::dirty_index");
+    assert_eq!(world.project.rev_parse(&world.ref_name()), tip);
+    assert_eq!(world.project.working_state(), before);
+
+    // An unstaged edit is not in the way.
+    world.project.git(&["reset", "-q"]);
+    tpl(&world.project, &["pull", "--defaults"]).success();
 }

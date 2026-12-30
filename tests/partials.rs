@@ -293,3 +293,26 @@ fn a_non_jinja_file_in_the_template_is_not_importable() {
 
     world.init(&[]).failure().says("defines no partials");
 }
+
+/// A partial's name must not change what it renders, or moving text out of a
+/// file and into a partial would edit it. See ADR-064.
+#[test]
+fn an_included_partial_renders_like_the_same_text_in_a_file() {
+    let body = "<b>{{ company }}</b> {{ company | escape }}\n";
+    for name in ["page.html.jinja", "feed.xml.jinja", "ci.yaml.jinja"] {
+        let world = World::with_shared_template(
+            "name = 'demo'\n[questions.company]\ntype = 'string'\ndefault = 'A & B'\n",
+            &[
+                ("inline.html.jinja", body),
+                ("included.html.jinja", &format!("{{% include '{name}' %}}")),
+            ],
+            &[(name, body)],
+        );
+
+        world.init(&[]).success();
+
+        let inline = world.project.read("inline.html");
+        assert_eq!(inline, "<b>A & B</b> A &amp; B\n");
+        assert_eq!(world.project.read("included.html"), inline, "{name}");
+    }
+}

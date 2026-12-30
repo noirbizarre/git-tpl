@@ -294,7 +294,7 @@ remove = ["template/.github/workflows/ci.yml.jinja"]
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `source` | string | *required* | Any Git URL, or a path on this machine — the same shape as `git tpl init`'s own template argument. |
+| `source` | string | *required* | Any Git URL, or a path on this machine — the same shape as `git tpl init`'s own template argument. A relative path is located from the project root, or from the current directory when there is no project. |
 | `rev` | string | *required* | The parent reference. **Must be a tag or a commit SHA, never a branch.** Tags select named releases but can move; only a full commit ID is immutable. |
 | `remove` | array of strings | `[]` | Paths to drop from the merge, relative to the *parent's own repository root* — including its `root` prefix, so a partial can be removed too. Naming a path the parent does not have is an error. |
 
@@ -312,8 +312,9 @@ any of them by name, add files, and replace files the parent renders. The rules,
 - **Order:** the parent's own entries come first, in the parent's own declaration order, then the child's new
   ones. An entry the child overrides **keeps the parent's position** — overriding a question does not move it in
   the prompt sequence.
-- **`name`, `description`, `root`, `strict`, `note` and `note_file` are never inherited.** Each layer's own
-  manifest is authoritative for these; a child that wants its parent's note copies it.
+- **`name`, `description`, `root`, `strict`, `note`, `note_file` and `[[compose]]` are never inherited.** Each
+  layer's own manifest is authoritative for these; a child that wants its parent's note or composed modules copies
+  their declaration.
 - **Files** are merged by their pre-render path: a child's `template/README.md.jinja` replaces the parent's file
   at the same path entirely; a parent's file the child does not mention is included unchanged.
 - **A child may add no files of its own at all** — one that only overrides a question or a data source has
@@ -383,7 +384,7 @@ Consequently, repeating `extends "parent:base.html.jinja"` in the parent's decla
 use distinct partial names when a deeper chain needs to reach multiple ancestor implementations.
 
 A chain may be several templates deep (a `base`, extended by a language-specific template, extended by a
-project's own), up to a small depth limit, but each template names exactly one parent — no multiple inheritance,
+project's own), with at most 8 ancestors, but each template names exactly one parent — no multiple inheritance,
 no diamonds. A chain that revisits a template it has already resolved is rejected before anything renders.
 
 A remote (non-local) `source` needs the same confirmation a `[data]` `kind = "git"` source does — `--trust`, a
@@ -462,6 +463,8 @@ When colour is disabled, the sanitised Markdown source is shown instead, preserv
 The normal colour policy applies: `--color always` renders Markdown even through a pipe,
 while `--color never` always preserves the source.
 Automatic colour normally turns formatting off for piped stderr, `NO_COLOR` or `TERM=dumb`.
+
+A note longer than 8 KiB is cut at that size when shown, with a marker saying so.
 
 ### What a note cannot do
 
@@ -545,6 +548,8 @@ path reads better as one expression.
     danger: `..` is a request to write outside the render root, and a backslash is a separator Git itself treats
     differently across platforms. Neither is about `/` itself, which is why `/` inside a rendered value is safe
     to allow: it only ever produces more pieces, each checked the same way.
+    A piece may not be `.git` in any letter case, contain a NUL, or have `:` as its second character, as in `C:`,
+    because the output must be safe in a Git repository and on Windows.
     A piece that disappears — empty or `.` — is otherwise dropped in place, except as the file's own name, which
     has no "above" to promote its content to and so still rejects both there.
     The rendered tree is built directly as a Git tree, so all of this is caught before anything is written, but
@@ -578,6 +583,8 @@ partial in a directory is:
 
 `{% include %}` follows the same path rule but takes no alias — it inlines the partial's output directly, e.g.
 `{% include "macros/rust.jinja" %}`.
+The output is the same as if the partial's text were written in the file:
+the partial's name never causes values to be [escaped](context.md#writing-html-and-xml).
 
 Being outside the rendered subdirectory is the whole rule, and it is what keeps a macro definition from landing
 in every generated project.

@@ -18,7 +18,7 @@ use crate::config::{CONFIG_PATH, Config};
 use crate::context::Context;
 use crate::eval::{Partials, Undefined, render_string_with};
 use crate::git::{ChangeKind, GitBackend, Oid};
-use crate::provenance::Provenance;
+use crate::provenance::{ExtendsProvenance, Provenance};
 use crate::render::Rendered;
 use crate::userconfig::UserConfig;
 
@@ -208,7 +208,7 @@ pub enum BackportError {
     #[error("`{path}` is neither produced by the template nor present in the project")]
     #[diagnostic(
         code(tpl::backport::unknown_path),
-        help("check the spelling. `git tpl status` lists what the template owns.")
+        help("check the spelling. `git tpl show .` lists what the template produces.")
     )]
     UnknownPath {
         /// The path as the user wrote it.
@@ -274,7 +274,7 @@ pub enum BackportError {
     #[diagnostic(
         code(tpl::backport::not_interactive),
         help(
-            "`--json`, a pipe, and `tpl.interactive false` all mean there is nobody to show the \
+            "`--json`, a redirected stderr, and `tpl.interactive false` all mean there is nobody to show the \
              hunks to. Select without a prompt instead: list them with `--list-hunks` and name \
              the ones to send with `--hunk <path>:<id>`, or name pathspecs to limit what is \
              considered, or leave paths out with `--exclude`."
@@ -1162,9 +1162,7 @@ fn validate_history(message: &str) -> Result<(), BackportError> {
             }
             if key == "Template-Extends"
                 && !value.rsplit_once('@').is_some_and(|(source, commit)| {
-                    !source.is_empty()
-                        && (7..=64).contains(&commit.len())
-                        && commit.bytes().all(|b| b.is_ascii_hexdigit())
+                    !source.is_empty() && ExtendsProvenance::is_commit_id(commit)
                 })
             {
                 return Err(BackportError::History {

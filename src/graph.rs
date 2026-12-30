@@ -372,6 +372,22 @@ fn toposort(
         Done,
     }
 
+    // `edges` holds each node's dependencies in name order. Visiting them that
+    // way would ask them alphabetically, whatever order the author wrote.
+    let position: BTreeMap<Name, usize> = nodes
+        .iter()
+        .enumerate()
+        .map(|(index, node)| (node.name(), index))
+        .collect();
+    let edges: BTreeMap<&Name, Vec<&Name>> = edges
+        .iter()
+        .map(|(name, deps)| {
+            let mut deps: Vec<&Name> = deps.iter().collect();
+            deps.sort_by_key(|dep| position.get(dep));
+            (name, deps)
+        })
+        .collect();
+
     let by_name: BTreeMap<Name, &Node> = nodes.iter().map(|n| (n.name(), n)).collect();
     let mut marks: BTreeMap<Name, Mark> = by_name
         .keys()
@@ -382,7 +398,7 @@ fn toposort(
     fn visit(
         name: &Name,
         by_name: &BTreeMap<Name, &Node>,
-        edges: &BTreeMap<Name, BTreeSet<Name>>,
+        edges: &BTreeMap<&Name, Vec<&Name>>,
         marks: &mut BTreeMap<Name, Mark>,
         stack: &mut Vec<Name>,
         order: &mut Vec<Node>,
@@ -425,7 +441,7 @@ fn toposort(
         visit(
             &node.name(),
             &by_name,
-            edges,
+            &edges,
             &mut marks,
             &mut Vec::new(),
             &mut order,
@@ -483,6 +499,26 @@ mod tests {
         .unwrap();
 
         assert_eq!(keys(&graph), ["first", "second", "third"]);
+    }
+
+    /// Two dependencies of one question are a tie like any other.
+    #[test]
+    fn the_dependencies_of_a_question_are_asked_in_declaration_order() {
+        let graph = graph(
+            r#"
+            name = "t"
+            [questions.summary]
+            type = "string"
+            default = "{{ zone }} {{ area }}"
+            [questions.zone]
+            type = "string"
+            [questions.area]
+            type = "string"
+            "#,
+        )
+        .unwrap();
+
+        assert_eq!(keys(&graph), ["zone", "area", "summary"]);
     }
 
     /// The point of the graph: an author may declare in whatever order reads

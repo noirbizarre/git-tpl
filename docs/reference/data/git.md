@@ -26,8 +26,8 @@ Write whichever reads better.
 
 Convenience, not reproducibility.
 A `sha256` pin already covers the latter.
-The value here is that a shared `data/` repository stops needing a raw-content URL and a separate pin: the ref is
-the pin, and it is the same kind of pin the template's own `ref` is.
+The value here is that a shared `data/` repository stops needing a raw-content URL: `ref` selects its
+revision, in the same way as the template's own `ref` does.
 
 ## The shorthand
 
@@ -93,8 +93,8 @@ Granting it:
 - answer the prompt;
 - pass `--trust` for one run;
 - add the template to `[trust]` in `~/.config/git-tpl/config.toml` — see
-  [Configuration](../configuration.md#trust). A `[trust]` entry names the *template*, and covers everything that
-  template declares.
+  [Configuration](../configuration.md#trust). A `[trust]` entry names the *template*, and covers every data
+  source that template declares.
 
 A refused source is [`tpl::data::untrusted`](../diagnostics.md), and the render stops.
 It does not proceed with the data missing.
@@ -129,8 +129,9 @@ See [Reproducibility](../../usage/reproducibility.md).
 
 | What happened | Code |
 |---|---|
-| The declaration does not name a file — a missing `ref` or `path`, an scp-style source with no keys, a path that leaves the repository | `tpl::data::invalid_git_source` |
+| The declaration does not name a file — a missing `ref` or `path`, or a path that leaves the repository | `tpl::data::invalid_git_source` |
 | The repository could not be cloned, the ref did not resolve, or the path is not in the tree | `tpl::data::load` |
+| An scp-style source with no `ref`, `path` or `kind`, which is read as a file in the template repository | `tpl::data::load` |
 | The file is not valid in its format | `tpl::data::parse` |
 | The clone was not authorised | `tpl::data::untrusted` |
 | Offline resolution needs a full ID, or its objects are absent | `tpl::cache::offline_reference`, `tpl::cache::offline_miss` |

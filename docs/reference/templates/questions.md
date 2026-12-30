@@ -304,6 +304,11 @@ when = "{{ project_type == 'application' }}"
 default = true
 ```
 
+!!! warning "Write the braces"
+
+    Text without `{{ }}` or `{% %}` is not evaluated. `when = "false"` and `when = "with_ci"` are both non-empty
+    text, which counts as true, so the question is always asked. Write `when = "{{ with_ci }}"`.
+
 A question whose `when` is false is **not asked, and has no value**.
 It is absent from the context, not null or false.
 
@@ -477,7 +482,7 @@ syntax and namespace errors still fail when the manifest is loaded, even for ski
 Precedence, highest first:
 
 ```
---answer  >  --answers-from  >  answers in .config/git.tpl.toml (update only)
+--answer  >  --answers-from  >  answers in .config/git.tpl.toml (update, pull, switch, dirty previews)
           >  [defaults] (only when asked)  >  default_from (only when asked)
           >  default
 ```
@@ -740,11 +745,11 @@ must resolve to an array.
 If it resolves to a map or a string, the error says so and names the path:
 
 ```
-Failed to evaluate question `license`.
+tpl::eval::bad_choices
 
-  Template:    rust-library
-  Reference:   data.licenses.ids
-  Reason:      expected an array of choices, got a table
+  x failed to evaluate question `license`
+  help: `data.licenses.ids` resolved to a table; `choices_from` must point at
+        an array of strings or `{ value, label, help }` tables
 ```
 
 ## Evaluation order
@@ -776,24 +781,21 @@ The graph is validated up front, so these fail before you are asked anything:
 **Cycles.**
 
 ```
-Cyclic dependency in template `rust-library`.
+tpl::graph::cycle
 
-  answers.a → answers.b → answers.a
-
-  A question's `when`, `default` or `choices_from` may only reference
-  values resolved before it.
+  x cyclic dependency: answers.a → answers.b → answers.a
+  help: a question's `when`, `default` or `choices_from` may only reference
+        values resolved before it
 ```
 
 **Unknown references.**
 
 ```
-Unknown reference in template `rust-library`.
+tpl::graph::unknown_reference
 
-  Question:    package_name
-  Expression:  {{ projct_name | lower }}
-  Unknown:     projct_name
-
-  Did you mean `project_name`?
+  x unknown reference `projct_name` in `questions.package_name.default`
+  help: in: {{ projct_name | lower }}
+        did you mean `project_name`?
 ```
 
 Both are load-time errors.

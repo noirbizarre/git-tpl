@@ -409,7 +409,7 @@ fn check_migrations(
                 if declared.contains("{{") || declared.contains("{%") {
                     continue;
                 }
-                let wanted = declared.trim();
+                let wanted = crate::git::tree_path(declared.trim());
                 let exists = repo_entries
                     .iter()
                     .any(|e| e.mode.is_blob() && e.path == wanted);
@@ -534,7 +534,7 @@ fn check_note_file(manifest: &Manifest, repo_entries: &[TreeEntry]) -> Vec<Findi
         return Vec::new();
     }
 
-    let wanted = declared.trim();
+    let wanted = crate::git::tree_path(declared.trim());
     // Against the *repository* tree, not the render root: a note is read from
     // the template and never rendered into the project, so it is in the same
     // path namespace as a partial.

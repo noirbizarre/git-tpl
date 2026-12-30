@@ -641,13 +641,26 @@ pub enum GitError {
 
     /// Anything else libgit2 reported.
     #[error("{context}")]
-    #[diagnostic(code(tpl::git::backend))]
+    // Without it the user learns which step failed and never why.
+    #[diagnostic(code(tpl::git::backend), help("reason: {reason}"))]
     Backend {
         /// What we were trying to do.
         context: String,
         /// libgit2's message.
         reason: String,
     },
+}
+
+/// A repository path as a Git tree spells it.
+///
+/// A tree has no `.` component, so `./NEXT.md` names nothing in one. Strips
+/// components, not a character set: `.settings.toml` keeps its leading dot.
+pub fn tree_path(path: &str) -> &str {
+    let mut path = path;
+    while let Some(rest) = path.strip_prefix("./") {
+        path = rest;
+    }
+    path
 }
 
 /// A source-history entry, separate from the tree-oriented [`Commit`].
@@ -974,6 +987,17 @@ pub trait GitBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The context alone names a step; only the reason says what to fix.
+    #[test]
+    fn a_backend_failure_shows_the_reason_libgit2_gave() {
+        let error = GitError::Backend {
+            context: "open the repository".into(),
+            reason: "permission denied".into(),
+        };
+        let help = miette::Diagnostic::help(&error).unwrap().to_string();
+        assert_eq!(help, "reason: permission denied");
+    }
 
     #[test]
     fn an_oid_round_trips_through_hex() {

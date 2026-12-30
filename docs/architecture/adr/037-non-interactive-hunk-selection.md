@@ -2,6 +2,9 @@
 
 **Status:** accepted
 
+The hunk ID described below later gained a digest of both complete file versions.
+An edit anywhere in the file now invalidates a listed ID, not only an edit to its hunk.
+
 **Relates to:** [ADR-020](020-backport-is-a-patch.md), [ADR-022](022-backport-unsubstitutes.md),
 [ADR-023](023-hunk-selection-precedes-the-proof.md)
 

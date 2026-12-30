@@ -233,7 +233,7 @@ pub(super) fn render_traced(
         let pin = locked.map(|child| child.revision.to_hex());
         let child = resolve::resolve_with_retained(
             Request {
-                source: &source,
+                source: &access.locate(&source),
                 reference: pin.as_deref().or(Some(&entry.reference)),
                 root: None,
                 dirty: false,

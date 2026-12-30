@@ -45,6 +45,7 @@ pub use test::run as test;
 pub use update::run as update;
 
 use std::collections::BTreeMap;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use tpl::git::GitBackend;
@@ -97,6 +98,17 @@ impl Reporter {
     /// now. stderr, so a JSON payload on stdout stays parseable.
     pub fn warn(&self, line: impl AsRef<str>) {
         eprintln!("{}", line.as_ref());
+    }
+
+    /// Print a result the user must act on, even under `--quiet`.
+    ///
+    /// For an outcome the exit code does not carry: a conflicted merge exits
+    /// with zero, so `--quiet` alone would leave nothing saying that it
+    /// conflicted. Silent under `--json`, where the payload names it.
+    pub fn alert(&self, line: impl AsRef<str>) {
+        if !self.global.json {
+            eprintln!("{}", line.as_ref());
+        }
     }
 
     /// Print a blank line, unless quiet.
@@ -155,9 +167,8 @@ pub struct Session {
     /// The user's own preferences, read once per command.
     ///
     /// Read here rather than in `ops` so that the library never touches the
-    /// environment, and so that the four call sites — `init`, `init --dry-run`,
-    /// `update`, `update --dry-run` — cannot come to disagree about which file
-    /// they read.
+    /// environment, and so that no two commands, or a command and its
+    /// dry run, can come to disagree about which file they read.
     pub user: UserConfig,
 }
 
@@ -179,7 +190,7 @@ impl Session {
         let repo = LibGit2::discover(path)?;
         let root = repo.workdir()?;
         Ok(Self {
-            access: access(global)?,
+            access: access(global)?.in_project(&root),
             repo,
             root,
             out: Reporter {
@@ -205,11 +216,7 @@ pub fn access(global: &GlobalArgs) -> Result<tpl::git::cache::Access, OpError> {
             .map(PathBuf::from)
             .filter(|path| path.is_absolute())
             .map(|path| path.join("git-tpl"))
-            .or_else(|| {
-                std::env::var_os("HOME")
-                    .or_else(|| std::env::var_os("USERPROFILE"))
-                    .map(|home| PathBuf::from(home).join(".cache/git-tpl"))
-            })
+            .or_else(|| tpl::userconfig::home().map(|home| home.join(".cache/git-tpl")))
     };
     Ok(tpl::git::cache::Access::new(root, global.offline))
 }
@@ -226,6 +233,24 @@ pub fn current_dir() -> Result<PathBuf, OpError> {
             reason: e.to_string(),
         })
     })
+}
+
+/// Write to stdout, tolerating a closed pipe.
+///
+/// `git tpl show big-file | head` closes the pipe under us, and a diagnostic
+/// about it would be noise about something the user did on purpose. `print!`
+/// panics there instead, so every command whose stdout is data ends here.
+pub fn write_out(bytes: &[u8]) -> Result<(), OpError> {
+    let stdout = io::stdout();
+    let mut stream = stdout.lock();
+    if let Err(error) = stream.write_all(bytes).and_then(|()| stream.flush())
+        && error.kind() != io::ErrorKind::BrokenPipe
+    {
+        return Err(OpError::StdoutFailed {
+            reason: error.to_string(),
+        });
+    }
+    Ok(())
 }
 
 /// Turn `--trust` and the interactivity preferences into what `ops` expects.
@@ -264,10 +289,9 @@ pub fn answering<'a>(
 /// Refuse supplied answers that name no question, under `--strict-answers`.
 ///
 /// A thin wrapper over [`tpl::ops::enforce_strict_answers`]: `render` and
-/// `context` are the only commands that reach this point before writing
-/// anything, so they are the only two that can still refuse here. `init`,
-/// `update`, `diff --dirty` and `show --dirty` call the same `ops::` function
-/// directly, earlier, before either writes a commit.
+/// `context`, and the dry runs of `init` and `update`, write nothing, so they can
+/// still refuse here. The commands that write a commit call the same `ops::`
+/// function directly, before they do.
 pub fn enforce_strict_answers(
     args: &AnswerArgs,
     ignored: &[String],
@@ -349,8 +373,8 @@ pub fn report_ignored(out: &Reporter, ignored: &[String]) {
 ///
 /// The last two are applied by `ops::update`, which is the only place that has
 /// a recorded configuration to merge. Stated and implemented once here so that
-/// the four call sites — `init`, `init --dry-run`, `update`,
-/// `update --dry-run` — cannot come to disagree about the order.
+/// no two commands, or a command and its dry run, can come to disagree about
+/// the order.
 pub fn supplied(args: &AnswerArgs) -> Result<tpl::answers::SuppliedAnswers, OpError> {
     let mut out = BTreeMap::new();
 

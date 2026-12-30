@@ -1,5 +1,6 @@
 //! Disposable source objects, never template state. See ADR-045 and ADR-051.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions};
@@ -130,6 +131,8 @@ pub struct Access {
     root: Option<PathBuf>,
     /// Whether git-tpl may contact source repositories or HTTP data servers.
     pub offline: bool,
+    /// The project a template's own relative local sources are located from.
+    project: Option<PathBuf>,
     resolutions: Rc<RefCell<Resolutions>>,
 }
 
@@ -166,7 +169,26 @@ impl Access {
         Self {
             root,
             offline,
+            project: None,
             resolutions: Rc::new(RefCell::new(BTreeMap::new())),
+        }
+    }
+
+    /// Locate a template's relative parents and children from this project.
+    ///
+    /// The recorded template source already works this way. Without it, the
+    /// same project rendered from its root and failed from a subdirectory.
+    pub fn in_project(mut self, root: &Path) -> Self {
+        self.project = Some(root.to_path_buf());
+        self
+    }
+
+    /// Where a source declared by a template is, without changing its spelling.
+    pub(crate) fn locate<'a>(&self, source: &'a str) -> Cow<'a, str> {
+        match &self.project {
+            Some(root) => crate::config::source_location(source, root),
+            // No project: relative to where the command runs.
+            None => Cow::Borrowed(source),
         }
     }
 

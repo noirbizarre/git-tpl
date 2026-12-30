@@ -18,9 +18,10 @@ license=('MIT')
 # undeclared.
 depends=('gcc-libs' 'glibc' 'zlib')
 
-# cmake, because `git2` is built with `vendored-libgit2` — libgit2 is compiled
-# from source rather than linked against the system one, so a C toolchain is a
-# build-time requirement even though nothing here is a C project.
+# cmake, because the TLS library behind HTTP data sources (`aws-lc-sys`, through
+# `ureq`) depends on it. That library and the vendored libgit2 are compiled from
+# source, so a C toolchain is a build-time requirement even though nothing here
+# is a C project.
 makedepends=('cargo' 'cmake')
 
 conflicts=('git-tpl-bin')

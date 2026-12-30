@@ -4,7 +4,7 @@
 # `language: system` assumes `git-tpl` is already on PATH. The alternative,
 # `language: rust`, would have prek/pre-commit `cargo install --bins` this
 # crate from source into their own hook cache on first run — slow, and
-# redundant with the five prebuilt channels git-tpl already ships (see
+# redundant with the prebuilt channels git-tpl already ships (see
 # docs/usage/installation.md). A missing binary fails the hook
 # loudly instead, which is the tradeoff this makes.
 #

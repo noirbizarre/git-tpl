@@ -10,7 +10,7 @@
 use tpl::lint::{Levels, Severity, Verdict};
 use tpl::ops::{self, OpError};
 
-use super::Standalone;
+use super::{Standalone, report_ignored_paths};
 use crate::cli::{GlobalArgs, LintArgs};
 use crate::theme::{child, heading, muted, warning};
 
@@ -32,6 +32,8 @@ pub fn run(args: LintArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         &ctx.user,
         &ctx.access,
     )?;
+    // Otherwise "No problems found." covers files the lint never read.
+    report_ignored_paths(&ctx.out, &template.ignored);
 
     // Policy is applied here and not in `ops`: which findings fail this run is
     // a presentation decision, not a fact about the template.

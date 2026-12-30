@@ -7,7 +7,7 @@
 //! improves, which is exactly the outcome codes exist to prevent.
 //!
 //! Everything here goes to **stdout**. Human output goes to stderr
-//! (`commands::Session::say`), so a piped `--json` stream stays parseable even
+//! (`commands::Reporter::say`), so a piped `--json` stream stays parseable even
 //! when the command is chatty.
 
 use miette::Diagnostic;

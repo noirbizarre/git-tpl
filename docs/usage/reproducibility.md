@@ -96,7 +96,7 @@ Guaranteeing they will not change is the next section.
     ```
 
     Requires nothing from git-tpl, and is the right answer when you control the host.
-    A version in the path is a pin.
+    A version in the path is as stable as the host keeps it: git-tpl cannot detect a change without a `sha256`.
 
 === "Git-hosted data"
 
