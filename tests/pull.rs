@@ -226,3 +226,26 @@ fn pull_rejects_preview_abort_and_incompatible_template_selection_flags() {
         assert_eq!(tpl(&world.project, &args).failure().code, 2);
     }
 }
+
+#[test]
+fn staged_changes_are_refused_before_the_rendered_ref_moves() {
+    let world = World::new();
+    world.init(&[]).success();
+    world.move_template();
+    world.project.write("staged.txt", "mine\n");
+    world.project.git(&["add", "staged.txt"]);
+    let tip = world.project.rev_parse(&world.ref_name());
+    let before = world.project.working_state();
+
+    let json = tpl(&world.project, &["--json", "pull", "--defaults"])
+        .failure()
+        .json();
+
+    assert_eq!(json["error"]["code"], "tpl::git::dirty_index");
+    assert_eq!(world.project.rev_parse(&world.ref_name()), tip);
+    assert_eq!(world.project.working_state(), before);
+
+    // An unstaged edit is not in the way.
+    world.project.git(&["reset", "-q"]);
+    tpl(&world.project, &["pull", "--defaults"]).success();
+}

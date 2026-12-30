@@ -14,6 +14,9 @@ pub fn run(args: PullArgs, global: &GlobalArgs) -> Result<u8, OpError> {
     if ctx.repo.resolve_ref(&ref_name)?.is_none() {
         return Err(OpError::NoRenderedRef { ref_name });
     }
+    // Checked again before merging. Here it stops a merge that is certain to be
+    // refused from first advancing the rendered ref. Unstaged edits are allowed.
+    mergeable(&ctx)?;
     let updated = update::execute(&ctx, &args.update, false, true)?;
     // An unchanged rendering can still be pending integration from an earlier update.
     let merged = integrate(&ctx, args.message.as_deref(), !args.no_commit)?;
@@ -33,14 +36,21 @@ pub(super) fn preflight(ctx: &Session) -> Result<(), OpError> {
     if ctx.repo.resolve_ref(&ref_name)?.is_none() {
         return Err(OpError::NoRenderedRef { ref_name });
     }
+    mergeable(ctx)?;
+    if !ctx.repo.is_clean()? {
+        return Err(tpl::git::GitError::DirtyWorktree.into());
+    }
+    Ok(())
+}
+
+/// Refuse staged changes and an unfinished Git operation: either would end up
+/// in, or block, the automatic merge commit.
+fn mergeable(ctx: &Session) -> Result<(), OpError> {
     if !ctx.repo.is_normal_state() {
         return Err(tpl::git::GitError::RepositoryBusy.into());
     }
     if !ctx.repo.is_index_clean()? {
         return Err(tpl::git::GitError::DirtyIndex.into());
-    }
-    if !ctx.repo.is_clean()? {
-        return Err(tpl::git::GitError::DirtyWorktree.into());
     }
     Ok(())
 }
@@ -53,12 +63,7 @@ pub(super) fn integrate(
 ) -> Result<serde_json::Value, OpError> {
     // Prompts can leave enough time for another terminal to stage unrelated
     // changes. Never let them ride in an automatic merge commit.
-    if !ctx.repo.is_normal_state() {
-        return Err(tpl::git::GitError::RepositoryBusy.into());
-    }
-    if !ctx.repo.is_index_clean()? {
-        return Err(tpl::git::GitError::DirtyIndex.into());
-    }
+    mergeable(ctx)?;
     let (id, outcome) = ops::merge(&ctx.repo, &ctx.root, message, commit)?;
     Ok(merge::present(ctx, &id, &outcome))
 }
