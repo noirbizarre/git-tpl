@@ -578,6 +578,8 @@ partial in a directory is:
 
 `{% include %}` follows the same path rule but takes no alias — it inlines the partial's output directly, e.g.
 `{% include "macros/rust.jinja" %}`.
+The output is the same as if the partial's text were written in the file:
+the partial's name never causes values to be [escaped](context.md#writing-html-and-xml).
 
 Being outside the rendered subdirectory is the whole rule, and it is what keeps a macro definition from landing
 in every generated project.

@@ -72,3 +72,4 @@ explains the code that existed.
 | [061](061-recorded-scalar-conversion.md) | Migrate recorded answers between scalar types and strings |
 | [062](062-object-formats.md) | Template and project repositories may use SHA-1 or SHA-256 |
 | [063](063-minijinja-3.md) | MiniJinja 3 changes what expressions render |
+| [064](064-no-automatic-escaping.md) | Values are never escaped automatically |
