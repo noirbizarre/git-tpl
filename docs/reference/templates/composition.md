@@ -91,7 +91,7 @@ To add a module later, edit the `modules` answer in `.config/git.tpl.toml`, run 
 review `git tpl diff`, and run `git tpl merge`.
 When a child branch advances without changing rendered files, `update` still records its commit and appends a
 provenance-only rendered-ref commit; removing all modules drops the child's recorded commit without fetching it.
-`update` still only moves `refs/tpl/*`; Git performs the merge into the worktree.
+`update` writes no rendered file to the worktree; Git performs the merge.
 For a project with a manually overlaid integration, add its ID to the `integrations` answer and update as usual.
 Git preserves project-specific files when the new child adds different paths; if both sides add the same path,
 resolve the ordinary merge conflict before committing.

@@ -548,6 +548,8 @@ path reads better as one expression.
     danger: `..` is a request to write outside the render root, and a backslash is a separator Git itself treats
     differently across platforms. Neither is about `/` itself, which is why `/` inside a rendered value is safe
     to allow: it only ever produces more pieces, each checked the same way.
+    A piece may not be `.git` in any letter case, contain a NUL, or have `:` as its second character, as in `C:`,
+    because the output must be safe in a Git repository and on Windows.
     A piece that disappears — empty or `.` — is otherwise dropped in place, except as the file's own name, which
     has no "above" to promote its content to and so still rejects both there.
     The rendered tree is built directly as a Git tree, so all of this is caught before anything is written, but

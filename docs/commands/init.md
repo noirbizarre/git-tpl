@@ -25,10 +25,10 @@ git tpl init <template> [<dir>] [--ref <ref>] [--answer k=v]... [options]
 5. Asks the questions, in dependency order.
 6. Resolves computed values.
 7. Renders the template.
-8. Writes `.config/git.tpl.toml`. A template that fails to render leaves no half-initialised project behind,
-   which is why this comes after the rendering rather than before it.
-9. Creates `refs/tpl/<id>` as an **orphan commit** when no prior rendered ref exists.
+8. Creates `refs/tpl/<id>` as an **orphan commit** when no prior rendered ref exists.
    With `--force` on an existing ref, its previous tip is the parent, preserving the established merge base.
+9. Writes `.config/git.tpl.toml`. A template that fails to render leaves no half-initialised project behind,
+   which is why this comes after the rendering rather than before it.
 10. Merges that commit into the current branch, allowing unrelated histories, with `.config/git.tpl.toml` in the
     merge commit itself. One `init`, one commit on your branch — see
     [ADR-021](../architecture/adr/021-attachment-in-the-merge-commit.md).
@@ -36,7 +36,8 @@ git tpl init <template> [<dir>] [--ref <ref>] [--answer k=v]... [options]
 12. Shows the template's own [note](../reference/templates/format.md#talking-to-the-user), if it has one.
 
 Steps 11 and 12 come last, after everything git-tpl did itself, and happen on `init` only.
-`git tpl update` does neither: it is a ref-only operation, and that is most of its value.
+`git tpl update` does neither: it moves the rendered ref, and otherwise only records changed answers and child
+commits in `.config/git.tpl.toml`.
 
 A template, ancestor, or selected composed child can declare a
 [`minimum_version`](../reference/templates/format.md#minimum-engine-version).

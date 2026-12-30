@@ -22,8 +22,8 @@ Every other command renders *into* a repository, so asking "what does this templ
 first: `git init`, `git tpl init --dirty`, and a Git identity to commit the ref.
 This is that question with nothing else attached.
 
-Writing files is not a hole in the [ref model](../architecture/git-model.md): `update` never touches `HEAD`, the
-index or the worktree, and this is a different command whose entire purpose is a required flag.
+Writing files is not a hole in the [ref model](../architecture/git-model.md): `update` never touches `HEAD` or the
+index, and writes no rendered file to the worktree, and this is a different command whose entire purpose is a required flag.
 
 ## Options
 

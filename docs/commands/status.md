@@ -65,7 +65,8 @@ Run `git tpl fetch` to refresh that copy, then review its provenance and ancestr
 Fetching alone never advances your local rendered ref.
 
 **Worktree** — clean or dirty.
-`update` does not care, but `merge` does.
+`update` and `merge` accept unstaged edits, and `merge` refuses staged changes.
+`update --merge` and `switch --merge` need a clean worktree.
 
 ## Options
 
