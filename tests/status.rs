@@ -174,3 +174,37 @@ fn the_removed_format_flag_is_rejected() {
         output.stdout
     );
 }
+
+/// Every command that reads a template's working tree says what it could not
+/// see, or a clean answer covers files nobody looked at.
+#[test]
+fn every_read_only_dirty_command_names_what_gitignore_removed() {
+    let world = World::new();
+    world.init(&[]).success();
+    world.template.repo.write(".gitignore", "*.local\n");
+    world
+        .template
+        .repo
+        .write("template/secret.local", "hidden\n");
+    let source = world.template.source();
+
+    for args in [
+        vec!["status", "--dirty"],
+        vec!["lint", &source, "--dirty"],
+        vec!["questions", &source, "--dirty"],
+    ] {
+        for json in [false, true] {
+            let mut args = args.clone();
+            if json {
+                args.push("--json");
+            }
+            let output = tpl(&world.project, &args);
+            assert_eq!(
+                output.stderr.matches("skipped by .gitignore").count(),
+                1,
+                "{args:?}: {}",
+                output.stderr
+            );
+        }
+    }
+}

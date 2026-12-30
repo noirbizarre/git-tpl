@@ -2699,6 +2699,9 @@ pub struct Status {
     pub worktree_clean: bool,
     /// How many renderings the ref holds.
     pub rendering_count: usize,
+    /// Files a `.gitignore` removed from a `--dirty` template, as every other
+    /// `--dirty` command reports them.
+    pub ignored: Vec<String>,
 }
 
 impl Status {
@@ -2854,6 +2857,9 @@ pub fn status(
         remote,
         worktree_clean: project.is_clean()?,
         rendering_count,
+        ignored: resolved
+            .map(|template| template.ignored)
+            .unwrap_or_default(),
     })
 }
 
@@ -3809,6 +3815,7 @@ mod tests {
             remote: None,
             worktree_clean: true,
             rendering_count: 1,
+            ignored: Vec::new(),
         };
         assert!(!status.is_pending());
     }
@@ -3832,6 +3839,7 @@ mod tests {
             remote: None,
             worktree_clean: true,
             rendering_count: 1,
+            ignored: Vec::new(),
         };
 
         assert!(

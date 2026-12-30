@@ -3,7 +3,7 @@
 use tpl::gitconfig::Preferences;
 use tpl::ops::{self, OpError};
 
-use super::Session;
+use super::{Session, report_ignored_paths};
 use crate::cli::{GlobalArgs, StatusArgs};
 use crate::theme::{command, field, transition};
 
@@ -22,6 +22,7 @@ pub fn run(args: StatusArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         &ctx.access,
         args.dirty,
     )?;
+    report_ignored_paths(&ctx.out, &status.ignored);
 
     if global.json {
         println!("{}", crate::report::success(json(&status)));

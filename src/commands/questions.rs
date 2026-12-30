@@ -10,7 +10,7 @@
 use tpl::ops::{self, OpError};
 use tpl::template::{Question, is_expression};
 
-use super::Standalone;
+use super::{Standalone, report_ignored_paths};
 use crate::cli::{GlobalArgs, QuestionsArgs};
 use crate::theme::{field, heading, muted};
 
@@ -32,6 +32,7 @@ pub fn run(args: QuestionsArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         &ctx.user,
         &ctx.access,
     )?;
+    report_ignored_paths(&ctx.out, &template.ignored);
 
     let manifest = &template.manifest;
     let ordered: Vec<(usize, &String, &Question)> = order
