@@ -247,8 +247,7 @@ impl Resolved {
                 .zip(recorded)
                 .all(|(a, (source, commit))| {
                     a.source == *source
-                        && (7..=40).contains(&commit.len())
-                        && commit.bytes().all(|b| b.is_ascii_hexdigit())
+                        && ExtendsProvenance::is_commit_id(commit)
                         && a.repo
                             .resolve_revision(commit, source)
                             .is_ok_and(|oid| oid == a.revision)

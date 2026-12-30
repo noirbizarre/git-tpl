@@ -126,6 +126,15 @@ impl ExtendsProvenance {
     fn trailer(&self) -> String {
         format!("{}@{}", self.source, self.revision)
     }
+
+    /// Whether a recorded ancestor commit is spelled like one.
+    ///
+    /// Older trailers hold an abbreviated id; current ones hold the full id,
+    /// which is 64 characters for a SHA-256 parent. One definition, because
+    /// two copies disagreed and every such parent was refused.
+    pub fn is_commit_id(commit: &str) -> bool {
+        (7..=64).contains(&commit.len()) && commit.bytes().all(|b| b.is_ascii_hexdigit())
+    }
 }
 
 impl Provenance {

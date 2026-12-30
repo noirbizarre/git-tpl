@@ -18,7 +18,7 @@ use crate::config::{CONFIG_PATH, Config};
 use crate::context::Context;
 use crate::eval::{Partials, Undefined, render_string_with};
 use crate::git::{ChangeKind, GitBackend, Oid};
-use crate::provenance::Provenance;
+use crate::provenance::{ExtendsProvenance, Provenance};
 use crate::render::Rendered;
 use crate::userconfig::UserConfig;
 
@@ -1162,9 +1162,7 @@ fn validate_history(message: &str) -> Result<(), BackportError> {
             }
             if key == "Template-Extends"
                 && !value.rsplit_once('@').is_some_and(|(source, commit)| {
-                    !source.is_empty()
-                        && (7..=64).contains(&commit.len())
-                        && commit.bytes().all(|b| b.is_ascii_hexdigit())
+                    !source.is_empty() && ExtendsProvenance::is_commit_id(commit)
                 })
             {
                 return Err(BackportError::History {
