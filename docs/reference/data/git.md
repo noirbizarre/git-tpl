@@ -93,8 +93,8 @@ Granting it:
 - answer the prompt;
 - pass `--trust` for one run;
 - add the template to `[trust]` in `~/.config/git-tpl/config.toml` — see
-  [Configuration](../configuration.md#trust). A `[trust]` entry names the *template*, and covers everything that
-  template declares.
+  [Configuration](../configuration.md#trust). A `[trust]` entry names the *template*, and covers every data
+  source that template declares.
 
 A refused source is [`tpl::data::untrusted`](../diagnostics.md), and the render stops.
 It does not proceed with the data missing.

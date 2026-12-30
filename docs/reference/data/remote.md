@@ -76,9 +76,9 @@ A URL that appeared later would slip past the list, which would make the list a 
 ## Confirmation
 
 Fetching is one of the things a template asks git-tpl to do on its behalf — a [`git` source's
-clone](git.md) is another, and cloning an [`[extends]`](../templates/format.md#extends) ancestor is a third — so
-it is shown in full before it happens. Rendering itself never requires trust: no template can execute anything,
-confirmed or not.
+clone](git.md) is another, and cloning an [`[extends]`](../templates/format.md#extends) ancestor or a
+[`[[compose]]`](../templates/composition.md) child is a third — so it is shown in full before it happens.
+Rendering itself never requires trust: no template can execute anything, confirmed or not.
 
 An `[extends]` ancestor is confirmed the same way, for the same reason (its `source` is chosen by the template
 author, not typed on the command line) — but not at the same *time*: every `[data]` source is known from the
