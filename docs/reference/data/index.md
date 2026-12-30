@@ -214,9 +214,9 @@ would become a commit.
 
 ```
   x could not load template data source `licenses`
-    help: source: https://example.com/licenses.toml
-          kind:   remote
-          reason: timed out reading response
+  help: source: https://example.com/licenses.toml
+        kind:   remote
+        reason: timed out reading response
 ```
 
 ## Provenance

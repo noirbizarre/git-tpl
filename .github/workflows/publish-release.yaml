@@ -156,6 +156,8 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           cp "target/${{ matrix.target }}/release/git-tpl${{ matrix.ext }}" staging/
+          # The notice of a dependency has to accompany the binary that includes it.
+          cp NOTICE staging/
           name="git-tpl_${{ inputs.tag }}_${{ matrix.asset }}"
           # Additional raw assets do not change archive URLs/layouts consumed
           # by binstall, Homebrew, the installer action or either AUR package.

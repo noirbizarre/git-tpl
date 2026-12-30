@@ -444,13 +444,27 @@ A rendered tree cannot depend on where it was rendered — that is [invariant 2]
 
 ## Terminal message blocks
 
-Supporting details are nested under the statement they explain, in error, warning, and success reports.
-When a statement has an icon, `help:` starts under its text rather than under the icon:
+When a command fails, its error starts with the diagnostic code.
+The message follows, then its causes, the source it points at, and the help:
 
 ```text
-  x Something failed
-    help: Review the answers and try again.
+tpl::render::content
+
+  x failed to render `a.txt.jinja`
+  `-> tpl::eval::expression
+
+        x failed to evaluate `a.txt.jinja`
+        help: expression: {{ x | nosuchfilter }}
+              reason:     unknown filter: filter nosuchfilter is unknown (in
+              <string>:1)
 ```
 
-Other child blocks use two spaces per level; lists and suggested commands inside them keep their extra indentation.
-Wrapped help continues under the help text, and explicit line breaks and nested lists are preserved.
+A cause is drawn as a branch of the error it explains, with its own code, source and help.
+Wrapped help continues under the help text, and explicit line breaks are preserved.
+Lines wrap at spaces and hyphens, so a path without them is never split, even when it is longer than the terminal.
+With colour, the drawings use Unicode characters instead of ASCII.
+Terminal escape sequences found in messages or source never reach the terminal.
+
+In warnings, `lint` findings and success reports, supporting details are nested under the statement they explain,
+two spaces per level.
+Lists and suggested commands inside them keep their extra indentation.

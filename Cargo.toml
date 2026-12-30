@@ -78,9 +78,9 @@ path = "src/lib.rs"
 [dependencies]
 # Errors & diagnostics
 thiserror = "2"
-miette = { version = "7", features = ["fancy"] }
-# Help wrapping belongs to the CLI compositor, not to miette's private footer.
-textwrap = { version = "0.16", default-features = false, features = ["unicode-linebreak", "unicode-width"] }
+miette = "7"
+# Renders miette diagnostics with `console` styles, instead of miette's `fancy` and its `owo-colors`.
+miette-console = "0.1"
 
 # Git. libgit2 bindings. `vendored-libgit2` builds libgit2 from source rather
 # than linking whatever the host happens to ship, so the six release targets and

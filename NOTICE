@@ -1,0 +1,13 @@
+git-tpl is distributed under the MIT license, see LICENSE.
+
+Its binaries include miette-console (https://github.com/noirbizarre/miette-console),
+licensed under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0), with the following notice:
+
+    miette-console
+    Copyright (c) 2026 Axel Haustant
+
+    The layout of reports in `src/graphical.rs`, `src/narrated.rs`, `src/source.rs`
+    and `src/theme.rs` is adapted from miette (https://github.com/zkat/miette),
+    licensed under the Apache License, Version 2.0. These files were modified to
+    work on styled spans with the `console` crate.

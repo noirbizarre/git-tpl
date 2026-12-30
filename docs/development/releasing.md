@@ -123,6 +123,7 @@ Existing archive URLs and cargo-binstall metadata remain unchanged.
 
 Each archive holds the executable at its root: `git-tpl`, or `git-tpl.exe` on Windows,
 alongside runtime-generated pages in `man/man1/` and shell completions in `completions/`.
+`NOTICE` is there too, for the dependency that requires its notice to accompany the binary.
 That plain name is the point of archiving at all — a bare versioned asset forces every packaging format that
 consumes a release to rename the file it downloaded, and Git only resolves `git tpl` through an executable called
 exactly `git-tpl`.

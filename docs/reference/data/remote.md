@@ -137,9 +137,9 @@ entry, every remote source is **refused**, loudly, naming what was refused:
 
 ```
   x data source `licenses` was not loaded, because the template is not trusted
-    help: source: https://example.com/licenses.toml
-          pass `--trust` to allow this template's network data sources for this
-          run, or answer the confirmation interactively
+  help: source: https://example.com/licenses.toml
+        pass `--trust` to allow this template's network data sources for this
+        run, or answer the confirmation interactively
 ```
 
 Never silently accepted: a CI runner is the worst possible place to grant a capability by omission.
@@ -182,7 +182,7 @@ Verified checksum-addressed content is an exact match for an immutable pin, not 
 
 ```
   x could not load template data source `licenses`
-    help: source: https://example.com/licenses.toml
-          kind:   remote
-          reason: timed out reading response
+  help: source: https://example.com/licenses.toml
+        kind:   remote
+        reason: timed out reading response
 ```

@@ -10,7 +10,6 @@
 
 mod cli;
 mod commands;
-mod diagnostic;
 mod exit;
 mod prompt;
 mod report;
@@ -20,6 +19,7 @@ use std::process::ExitCode;
 
 use clap::{Arg, ArgAction, CommandFactory, FromArgMatches};
 use miette::Report;
+use miette_console::{Backticks, ConsoleHandler};
 
 use cli::{Cli, Command};
 
@@ -133,9 +133,19 @@ fn install_diagnostic_hook(cli: &Cli) {
     let verbose = cli.global.verbose > 0;
 
     // Ignored deliberately: the hook can only fail if one is already
-    // installed, and miette's default is perfectly serviceable. Refusing to
-    // start over terminal formatting would be absurd.
-    let _ = miette::set_hook(Box::new(move |_| {
-        Box::new(diagnostic::Handler::new(colored, verbose))
-    }));
+    // installed, which cannot happen this early. Refusing to start over
+    // terminal formatting would be absurd.
+    let _ = ConsoleHandler::builder()
+        // Decided by our own precedence, which `--color` is part of.
+        .color(colored)
+        .unicode(colored)
+        // Links are escape sequences too: plain output must not have them.
+        .links(verbose && colored)
+        .context_lines(2)
+        // A path longer than a line stays whole, for the terminal to wrap: cut
+        // by us, it could not be copied.
+        .break_words(false)
+        .formatter(Backticks)
+        .build()
+        .install();
 }

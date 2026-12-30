@@ -47,6 +47,8 @@ package() {
 	# exactly `git-tpl` on PATH.
 	install -Dm755 "$srcdir/git-tpl" "$pkgdir/usr/bin/git-tpl"
 	install -Dm644 "$srcdir/LICENSE-$pkgver" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+	# Unlike the licence, this one is in the archive.
+	install -Dm644 "$srcdir/NOTICE" "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
 
 	# Beside the binary, the archive carries the man pages and the completion
 	# scripts, generated at release time. The man page is what makes
