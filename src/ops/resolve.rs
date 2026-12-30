@@ -729,7 +729,7 @@ fn resolve_ancestors(
         confirm_ancestor(&declared.source, ancestors.len(), user, trust)?;
 
         let layer = resolve_layer(
-            &declared.source,
+            &access.locate(&declared.source),
             Some(&declared.rev),
             None,
             false,

@@ -38,18 +38,18 @@ pub fn run(args: InitArgs, global: &GlobalArgs) -> Result<u8, OpError> {
             .zip(root.as_deref())
             .map(|(r, p)| (r as &dyn GitBackend, p));
 
+        // A preview must read the same parents and children as the real run.
+        let access = match &root {
+            Some(root) => base.access.clone().in_project(root),
+            None => base.access.clone(),
+        };
+
         let answers = supplied(&args.answers)?;
         // Expanded here, at the edge, and not in `ops`. See the comment on the
         // non-dry-run expansion below — the same rule applies to a preview.
         let template = base.user.expand(&args.template).into_owned();
         let payload = dry_run(
-            &base.out,
-            &base.user,
-            &base.access,
-            project,
-            &args,
-            &template,
-            answers,
+            &base.out, &base.user, &access, project, &args, &template, answers,
         )?;
         if global.json {
             println!("{}", crate::report::success(payload));

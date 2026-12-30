@@ -53,6 +53,7 @@ If it also declares `version` or `memcastle`, an answer of the same name in the 
 All other child questions use their own defaults and do not pollute the parent's recorded answer namespace.
 
 The source may be a local Git repository or a URL.
+A relative path is located from the project root, or from the current directory when there is no project.
 An expression can choose it from a parent question, which lets template tests use a local sibling repository
 while normal projects use a published template URL.
 The `ref` may be a branch, tag or commit.

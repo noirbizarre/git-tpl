@@ -190,7 +190,7 @@ impl Session {
         let repo = LibGit2::discover(path)?;
         let root = repo.workdir()?;
         Ok(Self {
-            access: access(global)?,
+            access: access(global)?.in_project(&root),
             repo,
             root,
             out: Reporter {

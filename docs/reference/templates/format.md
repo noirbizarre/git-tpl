@@ -294,7 +294,7 @@ remove = ["template/.github/workflows/ci.yml.jinja"]
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `source` | string | *required* | Any Git URL, or a path on this machine — the same shape as `git tpl init`'s own template argument. |
+| `source` | string | *required* | Any Git URL, or a path on this machine — the same shape as `git tpl init`'s own template argument. A relative path is located from the project root, or from the current directory when there is no project. |
 | `rev` | string | *required* | The parent reference. **Must be a tag or a commit SHA, never a branch.** Tags select named releases but can move; only a full commit ID is immutable. |
 | `remove` | array of strings | `[]` | Paths to drop from the merge, relative to the *parent's own repository root* — including its `root` prefix, so a partial can be removed too. Naming a path the parent does not have is an error. |
 

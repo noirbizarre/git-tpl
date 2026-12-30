@@ -946,3 +946,58 @@ fn lint_succeeds_on_an_extending_template() {
     let scratch = Scratch::new();
     scratch.run(&["lint", &child.source()]).success();
 }
+
+/// A relative parent or child is located from the project, like the recorded
+/// template source, so the directory a command runs in does not matter.
+#[test]
+fn relative_parents_and_children_resolve_from_any_directory_of_the_project() {
+    let dir = tempfile::tempdir().unwrap();
+    let parent = Repo::init_in(dir.path(), "parent");
+    parent
+        .write("template.toml", "name = 'parent'\n")
+        .write("template/parent.txt", "one\n")
+        .commit_all("parent");
+    let module = Repo::init_in(dir.path(), "module");
+    module
+        .write(
+            "template.toml",
+            "name = 'module'\n[questions.module_path]\ntype = 'string'\ndefault = ''\n",
+        )
+        .write("template/{{ module_path }}/module.txt", "one\n")
+        .commit_all("module");
+    let leaf = Repo::init_in(dir.path(), "leaf");
+    leaf.write(
+        "template.toml",
+        &format!(
+            "name = 'leaf'\n[extends]\nsource = '../parent'\nrev = '{}'\n\
+             [questions.modules]\ntype = 'list'\ndefault = ['a']\n\
+             [[compose]]\nsource = '../module'\nref = 'main'\nfrom = 'modules'\n",
+            parent.rev_parse("HEAD")
+        ),
+    )
+    .write("template/leaf.txt", "one\n")
+    .commit_all("leaf");
+    let project = Repo::init_in(dir.path(), "project");
+    project.write("deep/er/keep", "").commit_all("directories");
+    let nested = project.path.join("deep/er");
+
+    let source = leaf.path.to_string_lossy();
+    for extra in [&["--dry-run"][..], &[]] {
+        let mut args = vec!["init", &source, "--defaults"];
+        args.extend_from_slice(extra);
+        tpl_outside(&nested, project.config_home(), &args).success();
+    }
+    assert_eq!(project.read("parent.txt"), "one\n");
+    assert_eq!(project.read("modules/a/module.txt"), "one\n");
+
+    leaf.write("template/leaf.txt", "two\n")
+        .commit_all("move the template");
+    for cwd in [&nested, &project.path] {
+        tpl_outside(cwd, project.config_home(), &["update", "--defaults"]).success();
+        tpl_outside(cwd, project.config_home(), &["status"]);
+    }
+    assert_eq!(
+        project.git(&["show", "refs/tpl/leaf:leaf.txt"]).trim(),
+        "two"
+    );
+}
