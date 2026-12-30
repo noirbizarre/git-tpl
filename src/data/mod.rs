@@ -1120,16 +1120,10 @@ impl<'a> Loader<'a> {
             kind: SourceKind::TemplateFile,
             reason,
         })?;
-        // Strip components, not a character set: `.settings.toml` names a
-        // different file from `settings.toml` and must keep its leading dot.
-        let mut normalised = path;
-        while let Some(rest) = normalised.strip_prefix("./") {
-            normalised = rest;
-        }
         let template = self.template_for(name);
         template
             .repo
-            .read_path(template.tree, normalised)
+            .read_path(template.tree, crate::git::tree_path(path))
             .map_err(|e| DataError::Load {
                 name: name.to_string(),
                 location: path.to_string(),

@@ -651,6 +651,18 @@ pub enum GitError {
     },
 }
 
+/// A repository path as a Git tree spells it.
+///
+/// A tree has no `.` component, so `./NEXT.md` names nothing in one. Strips
+/// components, not a character set: `.settings.toml` keeps its leading dot.
+pub fn tree_path(path: &str) -> &str {
+    let mut path = path;
+    while let Some(rest) = path.strip_prefix("./") {
+        path = rest;
+    }
+    path
+}
+
 /// A source-history entry, separate from the tree-oriented [`Commit`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HistoryEntry {

@@ -2077,7 +2077,7 @@ fn template_note_context(
     };
 
     let path = crate::eval::render_string(declared, context, "note_file", &partials)?;
-    let path = path.trim();
+    let path = crate::git::tree_path(path.trim());
 
     // A path that renders to nothing is a template choosing to say nothing for
     // these answers — `note_file = "{% if ci %}notes/ci.md{% endif %}"`. That is
@@ -2138,7 +2138,7 @@ fn migration_message(
     };
 
     let path = crate::eval::render_string(declared, context, &migration.path, partials)?;
-    let path = path.trim();
+    let path = crate::git::tree_path(path.trim());
 
     // A path that renders to nothing is the migration choosing to say
     // nothing for these answers — the same reading `template_note` gives
