@@ -575,10 +575,12 @@ Never run `applyCommand` blindly: for a URL it contains the placeholder `<your-t
   Start each delivery branch from the current default branch, so every pull request is independent.
   Report the pull request URLs when done.
   If `git am` refuses, report that change as failed, `git am --abort`, and continue with the next.
+
 - **Anything else** (a local path, GitLab, a bare Git server): apply the patch on a fresh branch at the recorded base
   in a clone of its identified owner (`git -C <path> switch -c <branch> <recorded-owner-base-commit>`, then `git am`).
   Review and reconcile against current upstream separately before delivery, and tell the user the branch name.
   Do not push, and do not open a merge request.
+
 - **No `gh`, or not authenticated:** leave the patches and tell the user; do not fall back to another way of
   opening a pull request.
 

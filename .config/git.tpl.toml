@@ -1,3 +1,4 @@
+#:schema https://noirbizarre.github.io/git-tpl/project.schema.json
 # git-tpl — https://noirbizarre.github.io/git-tpl/reference/configuration/
 #
 # This file is versioned with the project. Edit an answer and run
@@ -12,13 +13,14 @@ archive = true
 aur = true
 aur_package_name = "git-tpl-bin"
 author = "Axel H. <noirbizarre@gmail.com>"
+bin_feature = ""
 bin_name = "git-tpl"
 categories = [
     "command-line-utilities",
     "development-tools",
 ]
 copyright_holder = "Axel H."
-copyright_year = 2026
+copyright_year = "2026"
 crate = "git-tpl"
 description = "Git-native project templates"
 docs = true
@@ -27,7 +29,7 @@ gh_ship_token_mode = "app"
 homebrew = true
 homebrew_tap = "noirbizarre/homebrew-tap"
 keywords = "git,template,scaffolding,minijinja,project"
-kind = "library-and-binary"
+kind = "library+binary"
 logos = [
     "wordmark",
     "icon",
@@ -37,6 +39,11 @@ mbx = true
 msrv = true
 msrv_version = "1.96"
 owner = "noirbizarre"
+platforms = [
+    "linux",
+    "macos",
+    "windows",
+]
 publish = true
 rolling_prerelease = false
 service = false
