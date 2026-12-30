@@ -425,7 +425,8 @@ impl Resolved {
 pub struct Request<'a> {
     /// Any Git URL, or a path on this machine.
     pub source: &'a str,
-    /// Branch, tag or commit. `None` means the remote's default branch.
+    /// Branch, tag or commit. `None` means the remote's default branch for a URL,
+    /// and the checked-out branch for a local path.
     pub reference: Option<&'a str>,
     /// Override the manifest's rendered subdirectory.
     pub root: Option<&'a str>,
