@@ -539,7 +539,7 @@ See [What it compares](#what-it-compares).
 
 ## Machine-readable output
 
-`git tpl --json backport` emits its outcome on stdout as a single JSON object, with the prose on stderr.
+`git tpl --json backport` emits its outcome on stdout as a single JSON object, instead of the human-readable report.
 The patch travels *in* the payload as `patch`, rather than beside it — stdout under `--json` is one JSON object,
 always.
 The payload is described in [JSON output](../reference/json.md#backport).

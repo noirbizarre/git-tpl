@@ -20,7 +20,8 @@ payload of their own.
 Almost every command emits its payload to **stdout**; the three whose stdout is already the payload are
 [`show`, `completion` and `man`](#show-completion-and-man).
 
-Human output goes to stderr, so a piped `--json` stream stays parseable even when the command is chatty:
+`--json` replaces the human-readable report.
+Warnings still go to stderr, so a piped `--json` stream stays parseable:
 
 ```sh
 git tpl --json questions ./template | jq '.questions[] | select(.when == null) | .name'

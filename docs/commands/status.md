@@ -72,7 +72,7 @@ Fetching alone never advances your local rendered ref.
 | Option | Meaning |
 |---|---|
 | `--dirty` | Resolve the template's working tree and conservatively mark it as needing a re-render. Local templates only. |
-| [`--json`](../reference/json.md) | A global flag. The report on stdout as one object; everything else on stderr. |
+| [`--json`](../reference/json.md) | A global flag. The report on stdout as one object, instead of the human-readable report. Warnings still go to stderr. |
 
 `--dirty` conservatively reports `templateMoved: true` whenever dirty input resolves,
 even if the working tree is clean or its rendered content would be unchanged.

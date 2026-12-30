@@ -113,5 +113,5 @@ Use `git tpl push` to publish an existing rendering or retry a failed push after
 
 ## Machine-readable output
 
-`git tpl --json push` emits its outcome on stdout as a single JSON object, with the prose on stderr.
+`git tpl --json push` emits its outcome on stdout as a single JSON object, instead of the human-readable report.
 The payload is described in [JSON output](../reference/json.md#push).

@@ -121,5 +121,5 @@ When the local ref is missing but a shared copy was fetched, fetch reports that 
 and leaves the local ref absent.
 The other states remain `synced`, `ahead`, `behind` and `diverged`.
 
-`git tpl --json fetch` emits its outcome on stdout as a single JSON object, with the prose on stderr.
+`git tpl --json fetch` emits its outcome on stdout as a single JSON object, instead of the human-readable report.
 The payload is described in [JSON output](../reference/json.md#fetch).
