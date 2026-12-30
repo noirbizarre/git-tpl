@@ -582,7 +582,7 @@ pub struct BackportArgs {
     ///
     /// The hunks are your own edits, as `git add -p` shows them, and the ones
     /// you keep are what the patch is then built and proved against. Needs a
-    /// terminal: under `--json`, in a pipe, or with `tpl.interactive false` it
+    /// terminal on stderr: under `--json`, without one, or with `tpl.interactive false` it
     /// is refused rather than quietly ignored.
     #[arg(short, long, conflicts_with_all = ["hunk", "list_hunks"])]
     pub patch: bool,

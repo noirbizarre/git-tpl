@@ -274,7 +274,7 @@ pub enum BackportError {
     #[diagnostic(
         code(tpl::backport::not_interactive),
         help(
-            "`--json`, a pipe, and `tpl.interactive false` all mean there is nobody to show the \
+            "`--json`, a redirected stderr, and `tpl.interactive false` all mean there is nobody to show the \
              hunks to. Select without a prompt instead: list them with `--list-hunks` and name \
              the ones to send with `--hunk <path>:<id>`, or name pathspecs to limit what is \
              considered, or leave paths out with `--exclude`."
