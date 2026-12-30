@@ -91,3 +91,15 @@ fn a_report_without_drawings_keeps_the_code_and_help_of_a_cause() {
         .says("cause code: tpl::eval::expression\n")
         .silent_about("`->");
 }
+
+/// A path cut in the middle can be neither copied, clicked nor searched for.
+/// macOS shows this first: its temporary directories have very long paths.
+#[test]
+fn a_path_longer_than_a_line_is_not_split() {
+    let world = World::new();
+    let missing = format!("/{}/absent.toml", "long".repeat(20));
+    world
+        .init(&["--answers-from", &missing])
+        .failure()
+        .says(&missing);
+}

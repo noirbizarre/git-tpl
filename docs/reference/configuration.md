@@ -461,6 +461,7 @@ tpl::render::content
 
 A cause is drawn as a branch of the error it explains, with its own code, source and help.
 Wrapped help continues under the help text, and explicit line breaks are preserved.
+Lines wrap at spaces and hyphens, so a path without them is never split, even when it is longer than the terminal.
 With colour, the drawings use Unicode characters instead of ASCII.
 Terminal escape sequences found in messages or source never reach the terminal.
 

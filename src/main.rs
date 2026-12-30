@@ -142,6 +142,9 @@ fn install_diagnostic_hook(cli: &Cli) {
         // Links are escape sequences too: plain output must not have them.
         .links(verbose && colored)
         .context_lines(2)
+        // A path longer than a line stays whole, for the terminal to wrap: cut
+        // by us, it could not be copied.
+        .break_words(false)
         .formatter(Backticks)
         .build()
         .install();
