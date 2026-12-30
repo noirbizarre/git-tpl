@@ -412,6 +412,9 @@ See [`git tpl diff`](../commands/diff.md#your-git-display-settings) for pager an
 | `GIT_TPL_CACHE_DIR` | Absolute Git source cache root; `--cache-dir` takes precedence. |
 | `HOME` | The fallback for the above: `$HOME/.config`. Also where default SSH keys (`~/.ssh/id_ed25519` and the rest) are looked up when a git remote needs authenticating. |
 | `USERPROFILE` | The Windows fallback when `HOME` is unset or empty, and the one libgit2 itself uses. Git for Windows usually exports `HOME`, but nothing guarantees it. |
+| `SSH_AUTH_SOCK` | The SSH agent used when a git remote needs authenticating, tried before the default keys. |
+| `ALL_PROXY`, `HTTPS_PROXY`, `HTTP_PROXY` | The proxy for [HTTP data sources](data/remote.md), in upper or lower case. The first one set, in this order, is used for every request. Cloning and fetching Git repositories does not use them. |
+| `NO_PROXY` | Hosts reached without that proxy. |
 | `NO_COLOR` | [no-color.org](https://no-color.org). Presence is the signal, whatever the value. |
 | `FORCE_COLOR` / `CLICOLOR_FORCE` | [force-color.org](https://force-color.org) and [bixense.com/clicolors](https://bixense.com/clicolors/) respectively — treated as aliases for the same signal, as the (now-deprecated) clicolors standard itself recommends. Either, with any value but `0`, forces colour. |
 | `TERM` | `dumb` means no colour. |
