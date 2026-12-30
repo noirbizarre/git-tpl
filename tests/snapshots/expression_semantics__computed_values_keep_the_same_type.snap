@@ -1,0 +1,16 @@
+---
+source: tests/expression_semantics.rs
+expression: report
+---
+{{ items }} => Array([String("a"), String("it's"), Bool(true), Integer(1)])
+{{ table }} => Table({"count": Integer(2), "name": String("demo"), "ratio": Float(1.5)})
+{{ (1, 2) }} => Array([Integer(1), Integer(2)])
+{{ table | items | list }} => Array([Array([String("count"), Integer(2)]), Array([String("name"), String("demo")]), Array([String("ratio"), Float(1.5)])])
+{{ dict(a=1) }} => Table({"a": Integer(1)})
+{{ items[:2] }} => Array([String("a"), String("it's")])
+{{ items | map('string') }} => Array([String("a"), String("it's"), String("True"), String("1")])
+{{ 7 // 2 }} => Integer(3)
+{{ 2.5 | round }} => Integer(2)
+{{ 1 == 1 and 'yes' }} => String("yes")
+{{ missing }} => String("")
+{{ none }} => Null

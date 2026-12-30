@@ -2292,13 +2292,13 @@ fn expand_command(
     }
 
     let mut root_value: BTreeMap<String, minijinja::Value> = BTreeMap::new();
-    root_value.insert("env".to_string(), minijinja::Value::from_iter(ctx_env));
+    root_value.insert("env".to_string(), minijinja::Value::from_pairs(ctx_env));
     root_value.insert("answers".to_string(), Value::Table(answers.clone()).into());
 
     let jinja =
         crate::eval::environment_with(crate::eval::no_partials(), crate::eval::Undefined::Strict);
     jinja
-        .render_str(command, minijinja::Value::from_iter(root_value))
+        .render_str(command, minijinja::Value::from_pairs(root_value))
         .map_err(|error| format!("could not expand `{command}`: {error}"))
 }
 

@@ -230,7 +230,7 @@ impl SeedContext {
     /// nesting is what lets an absent value fall through `| default(...)`
     /// instead of raising.
     pub fn to_minijinja(&self) -> minijinja::Value {
-        minijinja::Value::from_iter(
+        minijinja::Value::from_pairs(
             self.roots
                 .iter()
                 .map(|(key, value)| (key.clone(), minijinja::Value::from(value.clone()))),

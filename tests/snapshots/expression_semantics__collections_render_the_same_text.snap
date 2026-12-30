@@ -1,0 +1,14 @@
+---
+source: tests/expression_semantics.rs
+expression: "report(&[\"{{ items }}\", \"{{ table }}\", \"{{ ['x', none, 1.0] }}\",\n\"{{ (1, 2) }}\", \"{{ table | items }}\", \"{{ items | tojson }}\",\n\"{{ table | tojson }}\", \"{{ table | tojson(indent=2) }}\",\n\"{{ 'a \\\"b\\\" <c> & \\\\\\\\ d' | tojson }}\", \"{{ items | join(', ') }}\",])"
+---
+{{ items }} => "['a', \"it's\", True, 1]"
+{{ table }} => "{'count': 2, 'name': 'demo', 'ratio': 1.5}"
+{{ ['x', none, 1.0] }} => "['x', None, 1.0]"
+{{ (1, 2) }} => "(1, 2)"
+{{ table | items }} => "[('count', 2), ('name', 'demo'), ('ratio', 1.5)]"
+{{ items | tojson }} => "[\"a\", \"it\\u0027s\", true, 1]"
+{{ table | tojson }} => "{\"count\": 2, \"name\": \"demo\", \"ratio\": 1.5}"
+{{ table | tojson(indent=2) }} => "{\n  \"count\": 2,\n  \"name\": \"demo\",\n  \"ratio\": 1.5\n}"
+{{ 'a "b" <c> & \\ d' | tojson }} => "\"a \\\"b\\\" \\u003cc\\u003e \\u0026 \\\\ d\""
+{{ items | join(', ') }} => "a, it's, True, 1"

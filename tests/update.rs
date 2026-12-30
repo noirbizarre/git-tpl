@@ -71,7 +71,7 @@ fn legacy_choices_are_saved_once_with_changed_and_identical_renderings() {
             let rendered = if kind == "choice" {
                 "current"
             } else {
-                "[\"current\", \"current\", \"current\"]"
+                "['current', 'current', 'current']"
             };
             assert_eq!(
                 config.answers["dependent"],
@@ -490,7 +490,7 @@ fn saved_comma_separated_answers_migrate_on_changed_and_identical_renderings() {
                     world
                         .project
                         .git(&["show", &format!("{}:out", world.ref_name())]),
-                    "[\"b\", \"a\", \"b\"]"
+                    "['b', 'a', 'b']"
                 );
             } else {
                 assert_eq!(world.project.rev_parse(&world.ref_name()), tip);

@@ -1,0 +1,19 @@
+---
+source: tests/expression_semantics.rs
+expression: "report(&[\"{{ \\\"don't stop\\\" | title }}\", \"{{ 'foo.bar_baz-qux' | title }}\",\n\"{{ 'foo/bar' | title }}\", \"{{ ['b', 'P', 'n'] | max }}\",\n\"{{ ['b', 'P', 'n'] | min }}\", \"{{ ['b', 'P', 'n'] | sort }}\",\n\"{{ [2, true, 0] | sort }}\", \"{{ 'a\\\\r\\\\n\\\\r\\\\nb' | indent(2) }}\",\n\"{{ missing is sequence }}\", \"{{ 1 is upper }}\", \"{{ none | first }}\",\n\"{{ none | length }}\", \"{{ 'final\\n' }}\\n\",])"
+---
+{{ "don't stop" | title }} => "Don't Stop"
+{{ 'foo.bar_baz-qux' | title }} => "Foo.bar_baz-Qux"
+{{ 'foo/bar' | title }} => "Foo/bar"
+{{ ['b', 'P', 'n'] | max }} => "P"
+{{ ['b', 'P', 'n'] | min }} => "b"
+{{ ['b', 'P', 'n'] | sort }} => "['b', 'n', 'P']"
+{{ [2, true, 0] | sort }} => "[0, True, 2]"
+{{ 'a\r\n\r\nb' | indent(2) }} => "a\r\n\r\n  b"
+{{ missing is sequence }} => "True"
+{{ 1 is upper }} => "False"
+{{ none | first }} => error
+{{ none | length }} => error
+{{ 'final
+' }}
+ => "final\n\n"

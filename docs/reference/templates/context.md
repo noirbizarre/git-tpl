@@ -108,6 +108,7 @@ The same imports work in manifest expressions, so a `computed` value can use the
 MiniJinja's [built-in filters](https://docs.rs/minijinja/latest/minijinja/filters/index.html) are available:
 `lower`, `upper`, `replace`, `trim`, `join`, `default`, `length`, `first`, `last`, `sort`, `map`, `select`,
 `tojson`, and the rest.
+`urlencode` is not available, because MiniJinja puts it behind an optional feature.
 
 No custom functions are registered.
 Anything that would reach outside the context — reading a file, making a request, running a command — is not, and
@@ -166,6 +167,51 @@ It uses Jinja truthiness, not string parsing:
 An undefined value passed to `yesno` yields `no`, even in strict mode.
 An invalid nested lookup can still fail before the filter receives a value.
 Like `slugify`, the filter is available in expressions, rendered files, templated paths and seed expressions.
+
+### Changes with MiniJinja 3
+
+Earlier versions of git-tpl used MiniJinja 2.
+These expressions produce different text since the upgrade to MiniJinja 3:
+
+| Expression | MiniJinja 2 | MiniJinja 3 |
+|---|---|---|
+| `{{ ['a', 'b'] }}` | `["a", "b"]` | `['a', 'b']` |
+| `{{ {'a': 'b'} }}` | `{"a": "b"}` | `{'a': 'b'}` |
+| `{{ (1, 2) }}` | `[1, 2]` | `(1, 2)` |
+| `{{ 2.5 \| round }}` | `3.0` | `2.0` |
+| `{{ 15 \| round(-1) }}` | `15` | `20` |
+| `{{ 7 // -2 }}` | `-3` | `-4` |
+| `{{ 7 % -3 }}` | `1` | `-2` |
+| `{{ 1 / 0 }}` | `inf` | an error |
+| `{{ "don't" \| title }}` | `Don'T` | `Don't` |
+| `{{ 'foo/bar' \| title }}` | `Foo/Bar` | `Foo/bar` |
+| `{{ ['b', 'P', 'n'] \| max }}` | `n` | `P` |
+| `{{ missing is sequence }}` | `False` | `True` |
+
+A list printed directly is still a valid TOML array, but it is not valid JSON.
+Use [`tojson`](#tojson) to write JSON.
+
+The first `git tpl update` after the upgrade can produce changes even when the template did not change.
+Review them with `git tpl diff` before merging.
+See [ADR-063](../../architecture/adr/063-minijinja-3.md).
+
+### `tojson`
+
+`tojson` writes a value as JSON, with quotes and backslashes escaped:
+
+```jinja
+{
+  "name": {{ project_name | tojson }},
+  "keywords": {{ keywords | tojson }}
+}
+```
+
+`tojson(indent=2)` writes lists and maps over several lines.
+
+The characters `<`, `>`, `&` and `'` are written as `\u003c`, `\u003e`, `\u0026` and `\u0027`.
+A JSON parser reads them back as the original characters.
+
+Values are never converted to JSON automatically, whatever the name of the file or partial.
 
 ### Adding filters and globals
 

@@ -45,7 +45,7 @@ fn dirty_show_migrates_saved_list_strings_without_writing_configuration() {
     let before = world.project.working_state();
     let tip = world.project.rev_parse(&world.ref_name());
     let output = tpl(&world.project, &["show", "out", "--dirty", "--defaults"]).success();
-    assert_eq!(output.stdout, "[\"b\", \"a\"]");
+    assert_eq!(output.stdout, "['b', 'a']");
     assert_eq!(world.project.working_state(), before);
     assert_eq!(world.project.rev_parse(&world.ref_name()), tip);
 }

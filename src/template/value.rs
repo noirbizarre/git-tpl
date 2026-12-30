@@ -303,7 +303,8 @@ impl From<Value> for minijinja::Value {
                     .map(Into::<minijinja::Value>::into)
                     .collect::<Vec<_>>(),
             ),
-            Value::Table(map) => minijinja::Value::from_iter(
+            // Not `from_iter`: MiniJinja 3 collects pairs into a list of tuples.
+            Value::Table(map) => minijinja::Value::from_pairs(
                 map.into_iter()
                     .map(|(k, v)| (k, Into::<minijinja::Value>::into(v))),
             ),
