@@ -82,11 +82,12 @@ pass_filenames = false
 # The lookbehind is load-bearing: a plain `git2::` also matches `libgit2::`,
 # which every module legitimately names when it constructs a backend, and the
 # hook would have failed on day one for the wrong reason.
+# The second alternative catches an import with no path, such as `use git2;`.
 [[repos.hooks]]
 id = "git-backend-isolation"
 name = "git2 is confined to the libgit2 backend"
 language = "system"
-entry = "bash -c '! grep -rnP --include=*.rs \"(?<![A-Za-z0-9_])git2::\" src | grep -v \"^src/git/libgit2\\.rs:\"'"
+entry = "bash -c '! grep -rnP --include=*.rs \"(?<![A-Za-z0-9_])git2::|\\b(use|crate) git2\\b\" src | grep -v \"^src/git/libgit2\\.rs:\"'"
 files = "\\.rs$"
 pass_filenames = false
 
@@ -99,7 +100,7 @@ pass_filenames = false
 id = "http-isolation"
 name = "the HTTP client is confined to the data layer"
 language = "system"
-entry = "bash -c '! grep -rnP --include=*.rs \"(?<![A-Za-z0-9_])ureq::\" src | grep -v \"^src/data/\"'"
+entry = "bash -c '! grep -rnP --include=*.rs \"(?<![A-Za-z0-9_])ureq::|\\b(use|crate) ureq\\b\" src | grep -v \"^src/data/\"'"
 files = "\\.rs$"
 pass_filenames = false
 
