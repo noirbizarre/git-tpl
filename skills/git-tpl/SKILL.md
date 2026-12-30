@@ -120,7 +120,7 @@ With `--defaults`, it validates init note/remote metadata rather than update mig
 without it, the preview is schema-only (`files: null`).
 It skips integration preconditions and creates no destination or configuration, publishes no refs,
 and leaves `HEAD`, the index and worktree untouched.
-Dirty init/update dry runs warn about ignored template files on stderr, even with `--json`.
+Every command that accepts `--dirty` warns about ignored template files on stderr, even with `--json`.
 Init's Template display and JSON `template` use the recorded source spelling, rebased for local destinations.
 Dry runs predict that spelling when a project root is known; otherwise they show the expanded invocation source.
 With `--defaults`, rendering must succeed to return a file list; without it, JSON `files` is null (schema only).
@@ -172,6 +172,7 @@ Restore recorded sources/pins or edit upstream; new renders record full child an
 `tpl::backport::multiple_owners` asks for separate directory/JSON output; `output_write` includes publication failures.
 
 Configured local template sources are relative to the project root, including for log and backport.
+Relative `[extends]` and `[[compose]]` sources are too; without a project they are relative to the current directory.
 CLI init paths are relative to the invocation directory and are rebased when recorded.
 Keep the existing template ID when repairing an old cwd-relative source; set `template.id` explicitly.
 
@@ -192,6 +193,7 @@ Apply the result with an explicit `git tpl merge` (or plain `git merge refs/tpl/
 `git tpl pull` explicitly combines update and merge, including integration after an unchanged rendering.
 `update --merge` opts into the same integration phase and JSON `{update, merge}` shape;
 it requires existing history and a clean index/worktree before rendering, and conflicts with `--dry-run`.
+`pull` refuses staged changes and unfinished Git operations before rendering; unstaged edits are allowed.
 `pull` supports update options except `--dry-run`, plus merge's `--no-commit` and `--message`, but not `--abort`.
 `update --merge` uses default integration controls; use `pull` for those additional merge options.
 Its JSON has `update` and `merge` objects with their usual payloads and one top-level `ok`.
@@ -265,7 +267,7 @@ do not assume it is preinstalled.
 3. **Preview before committing.**
    `init`, `update`, `fetch`, and `push` all accept `--dry-run` (the JSON payload gains `"dryRun": true`) —
    use it on an unfamiliar template or repository before acting for real.
-   Update dry runs report `answersChanged` and `composedChanged`, including lock repairs without a new commit.
+   Update and its dry runs report `answersChanged` and `composedChanged`, including lock repairs without a new commit.
 4. **Plain `update` does not apply rendered files.** It advances `refs/tpl/<id>` while preserving HEAD and the index.
    Semantic answer or child-lock changes can also leave an unstaged `.config/git.tpl.toml` edit; report it.
    Follow it with `git tpl diff` to preview and `git tpl merge` to apply rendered changes.
@@ -311,11 +313,12 @@ do not assume it is preinstalled.
    Ambiguous/noncommit object pins produce `tpl::git::no_such_revision`; tags win branch-name collisions.
 9. **`backport` never applies its own patch.** It emits owner-specific mailboxes to stdout, files, a directory or JSON.
    Hand it to `git -C <template-clone> am` yourself (or give it to the human to review first).
-   Under `--json`, `-p`/`--patch` (interactive hunk selection) is refused with `tpl::backport::not_interactive` —
-   pass `--unsubstitute` instead of trying to force interactivity.
+   Under `--json`, `-p`/`--patch` (interactive hunk selection) is refused with `tpl::backport::not_interactive`.
    To send some hunks and not others, list them with `--list-hunks` and name the ones to send with
    `--hunk <path>:<id>`; ids are opaque, so copy each `spec` from the listing rather than building one.
    Once any `--hunk` is given, a file with no `--hunk` of its own sends nothing.
+   An edit anywhere in a file changes its hunk ids, so list again after editing.
+   `--unsubstitute` does not select hunks: it approves reversing template expressions on changed lines.
    Narrowing by whole file is still `<pathspec>` / `--exclude`.
 10. **Sharing renderings across a team is explicit.**
     `git tpl fetch` retrieves remote-tracking refs; `git tpl push` publishes the local rendered ref.
@@ -432,7 +435,7 @@ See <https://noirbizarre.github.io/git-tpl/commands/fetch/#restoring-an-absent-l
 ```sh
 git tpl status --json          # exit 2 / "templateMoved": true → work to do
 git tpl log ..main --json      # source commits in applied..main (main is a TEMPLATE ref)
-git tpl update --dry-run --json
+git tpl update --dry-run --defaults --json
 git tpl update --defaults --json
 git tpl diff --json --stat     # preview the merge; "conflicts" array if any
 ```
@@ -650,8 +653,8 @@ case-level `trust` only controls data loading during cases, and `test` has no in
 | `cache clear/prune` | `git tpl cache clear [SOURCE]` / `cache prune --older-than DAYS` | `removed[]`,`skipped[]` |
 | `test` | `git tpl test [CASE...] [--ref R] [--shard I/T] [--record-durations] [--write] [--skip-commands]` | `summary{total,passed,failed,durationsRecorded,...}`,`shard{index,total,casesTotal,balanced}`,`cases[]{name,path,passed,durationMs,failures[]}` |
 
-`revision`/`previousRevision` above are always the object `{reference, commit, dirty}` —
-`reference`/`commit` independently optional, never a formatted string.
+`revision`/`previousRevision` above are the object `{reference, commit, dirty}`, never a formatted string.
+`reference` and `commit` can each be null, and `previousRevision` itself is null on the first rendering.
 
 Every command's full flag set and payload shape: <https://noirbizarre.github.io/git-tpl/reference/json/>.
 
@@ -701,7 +704,8 @@ Successful help/version output is raw too.
 Use `git tpl help` or `git tpl help <command>` without installed man pages;
 Git intercepts `git tpl --help` to display the manual instead.
 Built-in help and parser errors honour the CLI's colour policy:
-explicit `--color always|never`, then `FORCE_COLOR`/`CLICOLOR_FORCE`, then `NO_COLOR`, then terminal detection.
+explicit `--color always|never`, then `FORCE_COLOR`/`CLICOLOR_FORCE`, then `NO_COLOR`, then `TERM=dumb`,
+then terminal detection.
 Put global flags before `help`, for example `git tpl --color never help update`.
 
 ## Known limitations
