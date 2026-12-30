@@ -359,7 +359,7 @@ Plain update keeps the payloads below.
   "id": "rust", "ref": "refs/tpl/rust",
   "template": "https://github.com/noirbizarre/rust.tpl",
   "revision": { "reference": "main", "commit": "a17b0b2…", "dirty": false },
-  "answersChanged": false, "ignoredAnswers": [] }
+  "answersChanged": false, "composedChanged": false, "ignoredAnswers": [] }
 ```
 
 ```json
@@ -369,7 +369,7 @@ Plain update keeps the payloads below.
   "previousRevision": { "reference": "main", "commit": "a1b2c3d…", "dirty": false },
   "revision": { "reference": "main", "commit": "a17b0b2…", "dirty": false },
   "changes": [{ "path": "Cargo.toml", "kind": "modified" }],
-  "answersChanged": false, "startedNewHistory": false,
+  "answersChanged": false, "composedChanged": false, "startedNewHistory": false,
   "migrations": [{ "path": "migrations/2026-08-config-move.toml",
                     "message": "0.4 split `config.rs` …",
                     "moves": [{ "from": "src/config.rs", "to": "src/config/mod.rs" }] }],
@@ -381,6 +381,7 @@ Branch on `result`: `upToDate` or `updated`.
 It is the one thing the exit code does not say — both succeed.
 `answersChanged` may be true even for `upToDate`: newly resolved answers are saved to the project configuration
 without adding a rendered-ref commit.
+`composedChanged` is `true` when the recorded commits of [composed children](templates/composition.md) changed.
 `result` is always `updated`, never `upToDate`, when `migrations` is non-empty: discovering a migration always
 produces a commit, so the same one is never discovered again on a later `update`.
 An `update --dry-run` that crosses such a migration reports `wouldUpdate` with its `migrations` and potentially

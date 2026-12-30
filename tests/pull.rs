@@ -15,6 +15,8 @@ fn pull_publishes_append_only_history_and_merges_it_in_one_invocation() {
     let output = tpl(&world.project, &["--json", "pull", "--defaults"]).success();
     let json = output.json();
     assert_eq!(output.stdout.lines().count(), 1);
+    // Present even when false, as a dry run already reports it.
+    assert_eq!(json["update"]["composedChanged"], false);
     assert_eq!(json["update"]["result"], "updated");
     assert_eq!(json["merge"]["result"], "merged");
     let tip = world.project.rev_parse(&world.ref_name());
@@ -29,6 +31,7 @@ fn pull_publishes_append_only_history_and_merges_it_in_one_invocation() {
         .success()
         .json();
     assert_eq!(json["update"]["result"], "upToDate");
+    assert_eq!(json["update"]["composedChanged"], false);
     assert_eq!(json["merge"]["result"], "upToDate");
     assert_eq!(world.project.working_state(), before);
 }
