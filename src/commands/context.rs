@@ -10,7 +10,7 @@ use tpl::ops::{self, OpError, Target};
 
 use super::{
     Standalone, answering, enforce_strict_answers, report_ignored, report_ignored_paths, supplied,
-    trust,
+    trust, write_out,
 };
 use crate::cli::{ContextArgs, GlobalArgs};
 use crate::prompt::{Confirmer, Interactive};
@@ -68,7 +68,8 @@ pub fn run(args: ContextArgs, global: &GlobalArgs) -> Result<u8, OpError> {
             // half the time.
             ctx.out
                 .say(muted(&ctx.out.theme, &format!("({})", value.type_name())));
-            println!("{}", serde_json::to_string(&value).unwrap_or_default());
+            let value = serde_json::to_string(&value).unwrap_or_default();
+            write_out(format!("{value}\n").as_bytes())?;
         }
         return Ok(crate::exit::SUCCESS);
     }

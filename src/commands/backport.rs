@@ -4,7 +4,7 @@ use std::io::IsTerminal;
 
 use tpl::ops::{self, Backport, OpError};
 
-use super::Session;
+use super::{Session, write_out};
 use crate::cli::{BackportArgs, GlobalArgs};
 use crate::prompt::{Chooser, Confirmer, Reverser};
 use crate::theme::{child, command, diff_summary, field, headline, muted, warning};
@@ -156,7 +156,7 @@ pub fn run(args: BackportArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         // The patch is data, so it goes to stdout and nowhere else. Everything
         // above went to stderr precisely so that this stays pipeable straight
         // into `git am`.
-        print!("{}", result.patch);
+        write_out(result.patch.as_bytes())?;
     }
 
     Ok(crate::exit::SUCCESS)

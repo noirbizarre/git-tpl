@@ -1,10 +1,8 @@
 //! `git tpl show`
 
-use std::io::{self, Write};
-
 use tpl::ops::{self, OpError, Shown};
 
-use super::{Session, answering, report_ignored, report_ignored_paths, supplied, trust};
+use super::{Session, answering, report_ignored, report_ignored_paths, supplied, trust, write_out};
 use crate::cli::{GlobalArgs, ShowArgs};
 use crate::prompt::{Confirmer, Interactive};
 
@@ -62,22 +60,4 @@ pub fn run(args: ShowArgs, global: &GlobalArgs) -> Result<u8, OpError> {
     }
 
     Ok(crate::exit::SUCCESS)
-}
-
-/// Write to stdout, tolerating a closed pipe.
-///
-/// `git tpl show big-file | head` closes the pipe under us, and a diagnostic
-/// about it would be noise about something the user did on purpose.
-///
-fn write_out(bytes: &[u8]) -> Result<(), OpError> {
-    let stdout = io::stdout();
-    let mut stream = stdout.lock();
-    if let Err(error) = stream.write_all(bytes).and_then(|()| stream.flush())
-        && error.kind() != io::ErrorKind::BrokenPipe
-    {
-        return Err(OpError::StdoutFailed {
-            reason: error.to_string(),
-        });
-    }
-    Ok(())
 }

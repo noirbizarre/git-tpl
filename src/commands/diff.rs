@@ -5,7 +5,7 @@ use std::process::Command;
 use tpl::git::GitBackend;
 use tpl::ops::{self, OpError};
 
-use super::{Session, answering, report_ignored, report_ignored_paths, supplied, trust};
+use super::{Session, answering, report_ignored, report_ignored_paths, supplied, trust, write_out};
 use crate::cli::{ColorChoice, DiffArgs, GlobalArgs};
 use crate::prompt::{Confirmer, Interactive};
 use crate::theme::{muted, warning};
@@ -93,11 +93,14 @@ pub fn run(args: DiffArgs, global: &GlobalArgs) -> Result<u8, OpError> {
             return Ok(code(false));
         }
         report_conflicts(&ctx, &preview.conflicts);
-        for c in &preview.changes {
-            // Paths go to stdout: `git tpl diff --name-only | xargs` is an
-            // obvious thing to do, and it must not receive decoration.
-            println!("{}", c.path);
-        }
+        // Paths go to stdout: `git tpl diff --name-only | xargs` is an
+        // obvious thing to do, and it must not receive decoration.
+        let paths: String = preview
+            .changes
+            .iter()
+            .map(|c| format!("{}\n", c.path))
+            .collect();
+        write_out(paths.as_bytes())?;
         return Ok(code(true));
     }
 

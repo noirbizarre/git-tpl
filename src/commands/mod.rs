@@ -45,6 +45,7 @@ pub use test::run as test;
 pub use update::run as update;
 
 use std::collections::BTreeMap;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use tpl::git::GitBackend;
@@ -233,6 +234,24 @@ pub fn current_dir() -> Result<PathBuf, OpError> {
             reason: e.to_string(),
         })
     })
+}
+
+/// Write to stdout, tolerating a closed pipe.
+///
+/// `git tpl show big-file | head` closes the pipe under us, and a diagnostic
+/// about it would be noise about something the user did on purpose. `print!`
+/// panics there instead, so every command whose stdout is data ends here.
+pub fn write_out(bytes: &[u8]) -> Result<(), OpError> {
+    let stdout = io::stdout();
+    let mut stream = stdout.lock();
+    if let Err(error) = stream.write_all(bytes).and_then(|()| stream.flush())
+        && error.kind() != io::ErrorKind::BrokenPipe
+    {
+        return Err(OpError::StdoutFailed {
+            reason: error.to_string(),
+        });
+    }
+    Ok(())
 }
 
 /// Turn `--trust` and the interactivity preferences into what `ops` expects.

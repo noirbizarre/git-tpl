@@ -71,6 +71,47 @@ fn a_failed_output_destination_makes_show_fail() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("tpl::ops::stdout_failed"));
 }
 
+/// `| head` closes the pipe on purpose, so it is neither a panic nor a failure.
+#[test]
+fn a_closed_pipe_ends_every_data_command_quietly() {
+    let world = World::new();
+    world.init(&[]).success();
+    let readme = world.project.read("README.md");
+    world.project.write("README.md", &format!("{readme}mine\n"));
+    world.project.commit_all("local edit");
+    world.move_template();
+    tpl(&world.project, &["update", "--defaults"]).success();
+    let source = world.template.source();
+
+    for args in [
+        vec!["show", "README.md"],
+        vec!["diff", "--name-only"],
+        vec!["backport"],
+        vec![
+            "context",
+            &source,
+            "--defaults",
+            "--eval",
+            "{{ project_name }}",
+        ],
+        vec!["man"],
+        vec!["completion", "bash"],
+    ] {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let output = std::process::Command::new(assert_cmd::cargo::cargo_bin!("git-tpl"))
+            .current_dir(&world.project.path)
+            .args(&args)
+            .env("XDG_CONFIG_HOME", world.project.config_home())
+            .stdout(writer)
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{args:?}: {stderr}");
+        assert!(!stderr.contains("panicked"), "{args:?}: {stderr}");
+    }
+}
+
 #[test]
 fn inspection_rejects_answer_flags_without_a_dirty_render() {
     let world = World::new();
