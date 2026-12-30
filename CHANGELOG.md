@@ -4,6 +4,85 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.0](https://github.com/noirbizarre/git-tpl/compare/0.20.1..0.21.0) - 2026-12-30
+
+### 💫 Features
+
+- **git** Support SHA-256 repositories ([#275](https://github.com/noirbizarre/git-tpl/issues/275)) - ([0381c45](https://github.com/noirbizarre/git-tpl/commit/0381c4583a4e8b749f65326393709b9198eafdd3))
+- **git** Support SHA-256 repositories - ([2a43fb7](https://github.com/noirbizarre/git-tpl/commit/2a43fb7b5ee5facd2c4146b0aae7f7e7c3caa5e1))
+- **render**  🚨 **breaking** Upgrade to MiniJinja 3 ([#277](https://github.com/noirbizarre/git-tpl/issues/277)) - ([60f46c1](https://github.com/noirbizarre/git-tpl/commit/60f46c1f4b6b703c23193fd9c1c1bd56c1a5d7aa))
+
+### 🐛 Bug Fixes
+
+- **backport** Accept SHA-256 parent commits - ([4085785](https://github.com/noirbizarre/git-tpl/commit/4085785a6f8927a4b82567bc6cd40a3eb640c50b))
+- **ci** Shorten the Windows build path so coverage tests compile ([#274](https://github.com/noirbizarre/git-tpl/issues/274)) - ([a0ba066](https://github.com/noirbizarre/git-tpl/commit/a0ba066d3c841acff1d80ca37da83af257322be3))
+- **cli** Tolerate a closed pipe - ([6f87b11](https://github.com/noirbizarre/git-tpl/commit/6f87b1142cb4121498f0067d6d252f06f1273365))
+- **cli** Report ignored files from every --dirty command - ([b907649](https://github.com/noirbizarre/git-tpl/commit/b9076493f20f5b082b65d41e2971174253e4d080))
+- **config** Share home directory lookup - ([014f229](https://github.com/noirbizarre/git-tpl/commit/014f229d98e5e22b6ef757aad413b56557ea095e))
+- **extends** Describe the depth limit as 8 ancestors - ([efd102e](https://github.com/noirbizarre/git-tpl/commit/efd102e7181a54f9644082c320c1e25a00704db3))
+- **git** Show why libgit2 failed - ([f266e0a](https://github.com/noirbizarre/git-tpl/commit/f266e0a83ce571daa1cf8648a91629e19887a13e))
+- **git** Redact credentials in the object format error - ([b7a79c5](https://github.com/noirbizarre/git-tpl/commit/b7a79c5602e57af9e408f100cfa5dce31e6e1ba8))
+- **graph** Ask dependencies in declaration order - ([4c53db3](https://github.com/noirbizarre/git-tpl/commit/4c53db32ada53d6c1b050345f8d77f07d5f857e2))
+- **merge** Report conflicts under --quiet - ([1fc5eda](https://github.com/noirbizarre/git-tpl/commit/1fc5eda26f79fa4a9c753ae4dab1f5ceff8069b7))
+- **mise** Restore the template baseline from a rendering, not a merge - ([25eb071](https://github.com/noirbizarre/git-tpl/commit/25eb071a340029f0c77d58b95dedfa2b522cc2ac))
+- **pull** Refuse staged changes before rendering - ([433f8a1](https://github.com/noirbizarre/git-tpl/commit/433f8a16de1e6b78f6a9c7e539867a2b329be18e))
+- **render**  🚨 **breaking** Stop escaping HTML in included partials - ([8fd798c](https://github.com/noirbizarre/git-tpl/commit/8fd798c9283760c90cf75e0ea46b46222ca199f2))
+- **resolve** Locate relative parents and children from the project root - ([23be390](https://github.com/noirbizarre/git-tpl/commit/23be390225c7979a348500a1ab497babb4dc064f))
+- **template** Accept ./ in note and message paths - ([e48ac6e](https://github.com/noirbizarre/git-tpl/commit/e48ac6e006c84bbbda61ddb098b6d2734376a33a))
+- **update** Always emit composedChanged - ([cb2f4f0](https://github.com/noirbizarre/git-tpl/commit/cb2f4f0b50c32fcd8be8aa615c885f9561bde95b))
+-  🚨 **breaking** Align commands with their documentation ([#280](https://github.com/noirbizarre/git-tpl/issues/280)) - ([0078885](https://github.com/noirbizarre/git-tpl/commit/00788854fdc123c0438c21bdadb4e92560417a82))
+- Correct misleading help texts - ([d47ca9d](https://github.com/noirbizarre/git-tpl/commit/d47ca9d10a32f95167d8b32c820599b57e8aab54))
+- Keep long paths whole in error reports - ([f873f42](https://github.com/noirbizarre/git-tpl/commit/f873f42f96f727d612f3c4884839f638decb516e))
+
+### 🔨 Refactor
+
+- Remove duplicated revision and provenance logic - ([c422586](https://github.com/noirbizarre/git-tpl/commit/c42258627d79f123c57c7d3a407b9b15f00829e3))
+- Render diagnostics with miette-console ([#279](https://github.com/noirbizarre/git-tpl/issues/279)) - ([85852c2](https://github.com/noirbizarre/git-tpl/commit/85852c2802b38f54d078e1eb0910e34d5bd154f5))
+- Render diagnostics with miette-console - ([d9140d4](https://github.com/noirbizarre/git-tpl/commit/d9140d4e03e185285dddb407e17af91c2b1d20ea))
+
+### 📚 Documentation
+
+- **adr** Record later amendments - ([2e6d322](https://github.com/noirbizarre/git-tpl/commit/2e6d322f1f67668a65712bea5ef1798bd7fe2f32))
+- **config** Correct the default ref - ([e2de20a](https://github.com/noirbizarre/git-tpl/commit/e2de20a7ba35a8b460d0cd11acb0a92e3e364f40))
+- **skill** Correct the agent skill - ([ee8c607](https://github.com/noirbizarre/git-tpl/commit/ee8c60703c70744de1b6b013a580bae43c5d828b))
+- Update the contributor guides and code comments - ([17ee88f](https://github.com/noirbizarre/git-tpl/commit/17ee88f953aa3de451b5feae4a9bb42642abbc74))
+- Complete the lint, test, answers, status and questions pages - ([d0969a7](https://github.com/noirbizarre/git-tpl/commit/d0969a705fef9f459ca0bf6c5999bbfb9abf3663))
+- Correct the determinism and pinning claims - ([8892a92](https://github.com/noirbizarre/git-tpl/commit/8892a929922089442542ba7f36f1ec0a5bf27462))
+- Correct init and update behavior - ([5b9e6ae](https://github.com/noirbizarre/git-tpl/commit/5b9e6ae913f6b2516d2d1869596d1aed4b053f59))
+- Replace outdated output samples - ([4bd694e](https://github.com/noirbizarre/git-tpl/commit/4bd694e32098c201d7e917b1a8d26bcee5f511fc))
+- Correct the installation page - ([e7aa7a7](https://github.com/noirbizarre/git-tpl/commit/e7aa7a7cc9fb7d578d658a7cb594845fa29b19b7))
+- Complete the environment variables - ([3fd711c](https://github.com/noirbizarre/git-tpl/commit/3fd711c49dbf5e138c9eb4e3bc5fea61ce1e2875))
+- Document data, note, test and compose limits - ([eac20fe](https://github.com/noirbizarre/git-tpl/commit/eac20fe02578a8c9b5a79255b46ecc7a06e683ee))
+- Complete the JSON reference - ([84a6daf](https://github.com/noirbizarre/git-tpl/commit/84a6dafa8fde24370b59ec0e28595b2a9e2b6443))
+- Correct --json output on command pages - ([24f6337](https://github.com/noirbizarre/git-tpl/commit/24f6337f9a35c66e3c3a6dafc3330d7665bd800d))
+- Correct the scope of trust entries - ([defb717](https://github.com/noirbizarre/git-tpl/commit/defb717031646e24783de79bb288f512110d1576))
+
+### 🧪 Tests
+
+- **deps** Bump nix from 0.28.0 to 0.32.0 ([#268](https://github.com/noirbizarre/git-tpl/issues/268)) - ([fe58f97](https://github.com/noirbizarre/git-tpl/commit/fe58f970a898e608a93cc0329e7dde82deff44b6))
+- **deps** Bump the rust-dependencies group across 1 directory with 8 updates ([#271](https://github.com/noirbizarre/git-tpl/issues/271)) - ([beab120](https://github.com/noirbizarre/git-tpl/commit/beab120a37bcee1fd64fa75e647ae8b172828beb))
+- **deps** Bump jsonschema from 0.46.10 to 0.64.0 ([#269](https://github.com/noirbizarre/git-tpl/issues/269)) - ([9cf649b](https://github.com/noirbizarre/git-tpl/commit/9cf649bfd197f1d6742c1c76c7e2b5d436358a84))
+
+### 🏗️ Build
+
+- **deps** Update rumdl to 0.4.5 - ([da5af75](https://github.com/noirbizarre/git-tpl/commit/da5af75bf2e1437b54a553233b9c6feac32308f6))
+- **deps** Update dependencies, tools and the project template ([#276](https://github.com/noirbizarre/git-tpl/issues/276)) - ([968228a](https://github.com/noirbizarre/git-tpl/commit/968228ad21422aa8045bd8ad92e5446ed9989cbb))
+- **deps** Update all dependencies - ([561904b](https://github.com/noirbizarre/git-tpl/commit/561904bd723057ee7cee91d7875ada2da1b9772a))
+- **deps** Upgrade choisir to 0.5.1 - ([92dc990](https://github.com/noirbizarre/git-tpl/commit/92dc9909c45648a6d71924da3e8baa6baa7ee02e))
+- **deps** Upgrade the locked mise tools - ([cc1eb19](https://github.com/noirbizarre/git-tpl/commit/cc1eb1925f789f478a103cb786ac971bbe45ca04))
+- **deps** Upgrade git2 to 0.22 and libgit2 to 2.0 - ([f0e3de0](https://github.com/noirbizarre/git-tpl/commit/f0e3de03ac676a08a3eceeeed6749708bdf54530))
+- Pin Zensical - ([5974a50](https://github.com/noirbizarre/git-tpl/commit/5974a50f5e94476f785e4d9e9afbfb205355cc27))
+- Detect imports in the isolation hooks - ([e524771](https://github.com/noirbizarre/git-tpl/commit/e52477199cc8d63cce1cd5f0ad7721bc5acc4e82))
+- Run the commit hooks in mise run ci - ([d2ec7ad](https://github.com/noirbizarre/git-tpl/commit/d2ec7ad0027000b00ee75d8b5355ca3ee2321043))
+
+### 🧹 Chores
+
+- **tpl** Merge latest rust.tpl update - ([314ea65](https://github.com/noirbizarre/git-tpl/commit/314ea65f473ba26fc55e60c08d5e6f52c1aa88cc))
+
+### Tpl
+
+- Render rust at main - ([a110bb5](https://github.com/noirbizarre/git-tpl/commit/a110bb58281fe651a871cdb7f35da00313df5d64))
+
 ## [0.20.1](https://github.com/noirbizarre/git-tpl/compare/0.20.0..0.20.1) - 2026-11-30
 
 ### 🐛 Bug Fixes
