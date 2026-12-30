@@ -89,8 +89,8 @@ everyone working on the project has the same one.
     mise use -g cargo:git-tpl
     ```
 
-    Compiled from source, so it works on every platform mise supports — including the ones the release binaries
-    do not cover.
+    With [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) installed, mise downloads the release binary.
+    Otherwise it compiles git-tpl from source, which also works on platforms the release binaries do not cover.
 
 === "From a release binary"
 
@@ -98,8 +98,7 @@ everyone working on the project has the same one.
     mise use -g github:noirbizarre/git-tpl
     ```
 
-    No compiler needed, and mise verifies the artifact attestation and the SLSA provenance of the asset it
-    downloads.
+    No compiler needed.
     Limited to the six published targets.
 
 Either form puts an executable named `git-tpl` on your `PATH` through mise's shims, which is all Git needs to

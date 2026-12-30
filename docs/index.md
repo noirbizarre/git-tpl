@@ -45,7 +45,7 @@ cd my-project
 git tpl init https://github.com/noirbizarre/rust-library-template
 ```
 
-Homebrew is one of five ways in — see [Installation](usage/installation.md).
+Homebrew is one of several ways to install it — see [Installation](usage/installation.md).
 Homebrew and AUR packages install the man page and completions; release archives contain them for manual installation.
 `cargo install git-tpl` and `cargo binstall git-tpl` place only the binary, as does mise's cargo backend.
 With these binary-only installations, `git tpl --help` reports *No manual entry for git-tpl*
