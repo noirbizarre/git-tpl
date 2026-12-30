@@ -31,7 +31,7 @@ pub enum ConfigError {
     #[diagnostic(
         code(tpl::config::changed),
         help(
-            "review the current configuration and rerun update; no rendered ref or configuration was changed"
+            "review the current configuration and rerun the command; no rendered ref or configuration was changed"
         )
     )]
     Changed {

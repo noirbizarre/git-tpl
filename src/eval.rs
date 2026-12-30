@@ -118,7 +118,7 @@ pub enum EvalError {
     #[diagnostic(
         code(tpl::eval::bad_choices),
         help(
-            "`{reference}` resolved to {found}; `choices_from` must point at an array of scalars"
+            "`{reference}` resolved to {found}; `choices_from` must point at an array of strings or `{{ value, label, help }}` tables"
         )
     )]
     BadChoices {

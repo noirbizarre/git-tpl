@@ -180,7 +180,7 @@ These two are about the flags rather than the template, so they are raised as er
 |---|---|
 | `tpl::config::missing` | No `.config/git.tpl.toml`. The repository has no template attached. |
 | `tpl::config::null_answer` | A persisted answer contains null, which TOML cannot represent. Supply a non-null value accepted by the question. |
-| `tpl::config::changed` | Configuration changed during rendering; review it and rerun update. Nothing was published. |
+| `tpl::config::changed` | Configuration changed during rendering; review it and rerun the command. Nothing was published. |
 | `tpl::config::parse` | `.config/git.tpl.toml` is not valid TOML. |
 | `tpl::config::io` | It could not be read or written. |
 | `tpl::config::serialise` | It could not be written back. |

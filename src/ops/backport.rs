@@ -208,7 +208,7 @@ pub enum BackportError {
     #[error("`{path}` is neither produced by the template nor present in the project")]
     #[diagnostic(
         code(tpl::backport::unknown_path),
-        help("check the spelling. `git tpl status` lists what the template owns.")
+        help("check the spelling. `git tpl show .` lists what the template produces.")
     )]
     UnknownPath {
         /// The path as the user wrote it.
