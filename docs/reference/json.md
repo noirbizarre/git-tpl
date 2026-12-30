@@ -35,7 +35,7 @@ Six flags are accepted by every command, before or after the subcommand:
 |---|---|---|
 | `--json` | off | The payload on stdout as one object, as described here. Silences the prose narration, as `--quiet` does. |
 | `-q`, `--quiet` | off | Suppress everything but errors and warnings, including the paths of merge conflicts. The exit code still says what happened. |
-| `-v`, `--verbose` | off | More detail. Repeatable — `-vv` for more again. |
+| `-v`, `--verbose` | off | More detail. Repeating it is accepted and adds nothing. |
 | `--color <auto\|always\|never>` | `auto` | Auto-detect git-tpl's colors; native `diff` display follows Git's configuration. |
 | `--offline` | off | Disable network acquisition; require local or already cached immutable sources. |
 | `--cache-dir <PATH>` | platform cache | Override the source-object cache directory; the path must be absolute. |
@@ -74,6 +74,11 @@ After successful parsing, runtime failures use one shape, from every command:
 Branch on [`error.code`](diagnostics.md), never on `message`.
 `causes` carries the chain: the outer error names the file, the one beneath names the reason, and only the pair is
 actionable.
+Each `causes` array holds one error, which may have its own `causes`.
+
+`message` and `code` are always present.
+`code` is `null` for a cause that git-tpl did not raise itself, such as an operating system error.
+`help`, `causes` and `labels` are absent when there is nothing to report, and a label's `label` can be `null`.
 
 The exit code is unchanged — non-zero on failure, `2` from `status` when a template update is pending.
 Reading the code to decide *what* went wrong and the exit status to decide *whether* it did are different jobs.
@@ -116,6 +121,10 @@ See also [`log`](#log) for source commits without rendering.
   "ignoredAnswers": [],
   "skippedByGitignore": [] }
 ```
+
+`composed` appears only when [children](templates/composition.md) were rendered.
+It lists their `{ from, source, ref, commit }`: the list question, the source, the `ref` asked for and the commit
+it resolved to.
 
 `templated` says whether the file went through MiniJinja or was copied byte-for-byte.
 It is the only way to tell, from the output, that a workflow full of `${{ }}` was copied rather than
@@ -228,7 +237,9 @@ a prompt and is never the answer.
 [`default_when_skipped`](templates/questions.md#keeping-a-default-when-skipped): when true, `default` reaches
 the context even while the question is skipped, though it is still never the answer.
 
-Three keys appear only when the question declares them: `choices`, an array of `{ value, label, help }`;
+Three keys appear only when the question declares them: `choices`, an array of `{ value, label, help }`,
+where `label` and `help` are
+`null` when not declared;
 `choicesFrom`, the reference a `choices_from` names; and `choicesResolved`, that reference's values, present only
 when it points at a data file inside the template — which saves the caller fetching and parsing it, and is why a
 remote source has no resolved form here.
@@ -486,7 +497,8 @@ Inspect the rendered ref and project state before retrying.
 
 `result` is one of `upToDate`, `fastForward`, `merged`, `staged`, `conflicted` or `aborted`.
 `commit` accompanies `fastForward` and `merged`; `conflicts` accompanies `conflicted`.
-This is the same object `init` reports under `merge`, so a caller handles both with one function.
+`init` reports the same `result`, `commit` and `conflicts` under `merge`, without `id` and `ref`.
+`merge --abort` returns only `result: "aborted"`.
 
 A conflicted merge is a success, not a failure: the index is left as Git leaves it, for the user to resolve.
 `result` is how a caller finds out.
@@ -642,7 +654,50 @@ this project has.
 ### `test`
 
 See [`git tpl test`](../commands/test.md) and the [case reference](test-cases.md).
-The payload carries `summary` and a `cases` array, each with its `failures`.
+
+```json
+{ "ok": true,
+  "template": { "name": "rust", "description": "…" },
+  "revision": { "reference": "<worktree>", "commit": "a17b0b2…", "dirty": true },
+  "tests": "tests",
+  "summary": { "total": 2, "passed": 1, "failed": 1,
+               "snapshotsWritten": 0, "snapshotsCompared": 1,
+               "commandsEnabled": true, "commandsRun": 1, "durationsRecorded": false },
+  "shard": null,
+  "cases": [{ "name": "minimal", "path": "tests/minimal.toml", "passed": false,
+              "files": 12, "snapshot": "compared", "snapshotChanges": [],
+              "commandsRun": 1, "durationMs": 84,
+              "failures": [{ "kind": "missingFile", "path": "README.md", "closest": null }] }] }
+```
+
+`ok` says that the suite ran; `summary.failed` says whether it passed.
+`files` counts the files the case rendered.
+`snapshot` is `none`, `skipped`, `compared`, `written`, `updated` or `unchanged`.
+`shard` is `{ index, total, casesTotal, balanced }` under `--shard`, and `null` otherwise.
+
+Branch on a failure's `kind`:
+
+| `kind` | Other fields |
+|---|---|
+| `missingFile` | `path`, `closest` (a similar rendered path, or `null`) |
+| `unexpectedFile` | `path` |
+| `containsMissingFile`, `containsNotUtf8` | `path` |
+| `containsMissing` | `path`, `needle` |
+| `lacksMissingFile`, `lacksNotUtf8` | `path` |
+| `lacksPresent` | `path`, `needle` |
+| `expectedError` | `expected` (the code that was not raised) |
+| `unexpectedError` | `code`, `message` |
+| `wrongError` | `expected`, `actual`, `message` |
+| `snapshotMissing` | none |
+| `snapshotDiff` | `changes`, an array of `{ path, kind, modeOnly, patch }` |
+| `commandFailed` | `step` (`before`, `rendered`, `after` or `finally`), `command`, `code`, `stdout`, `stderr` |
+| `migration` | `from`, `to`, `phase`, `migrations`, and the underlying `failure` |
+| `migrationAssertion` | `assertion`, `path`, `message` |
+| `contextMissing`, `contextUnexpected`, `contextMismatch`, `contextExpression` | See [context assertions](test-cases.md#context-assertions) |
+
+A migration's `phase` is `setup`, `init`, `local-edits`, `update`, `merge` or `assertions`.
+A case's `snapshotChanges` has the same shape as `changes`, and is filled only when `snapshot` is `updated`.
+
 Under `test --write`, selected non-snapshot cases report `snapshot: "skipped"` without rendering or checking assertions.
 Their failure-free outcomes have `passed: true` and count toward `summary.total` and `summary.passed`.
 These are selected-outcome counts, not a count of assertion runs.
