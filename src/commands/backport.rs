@@ -448,7 +448,7 @@ fn print_plan(ctx: &Session, result: &Backport) {
             ctx.out.say(child(&child(&field(
                 &ctx.out.theme,
                 "owner",
-                &format!("{owner} at {revision}"),
+                &format!("{owner} at {}", revision.short()),
             ))));
         }
         for hunk in &file.hunks {
