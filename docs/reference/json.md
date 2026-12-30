@@ -33,7 +33,7 @@ Six flags are accepted by every command, before or after the subcommand:
 | Flag | Default | Meaning |
 |---|---|---|
 | `--json` | off | The payload on stdout as one object, as described here. Silences the prose narration, as `--quiet` does. |
-| `-q`, `--quiet` | off | Suppress everything but errors and warnings. The exit code still says what happened. |
+| `-q`, `--quiet` | off | Suppress everything but errors and warnings, including the paths of merge conflicts. The exit code still says what happened. |
 | `-v`, `--verbose` | off | More detail. Repeatable — `-vv` for more again. |
 | `--color <auto\|always\|never>` | `auto` | Auto-detect git-tpl's colors; native `diff` display follows Git's configuration. |
 | `--offline` | off | Disable network acquisition; require local or already cached immutable sources. |

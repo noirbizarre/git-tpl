@@ -12,7 +12,8 @@ use crate::theme::{muted, warning};
 
 /// Announce the paths a merge could not resolve on its own.
 ///
-/// Chrome, not data: it goes where `say` goes, so a piped patch stays a patch.
+/// Chrome, not data: it goes to stderr, so a piped patch stays a patch. It is
+/// a warning all the same, so `--quiet` keeps it.
 /// The exit code stays zero — a conflicting preview is a correct answer to the
 /// question asked, and the whole point of looking before merging.
 fn report_conflicts(ctx: &Session, conflicts: &[String]) {
@@ -24,7 +25,7 @@ fn report_conflicts(ctx: &Session, conflicts: &[String]) {
     } else {
         "files"
     };
-    ctx.out.say(warning(
+    ctx.out.alert(warning(
         &ctx.out.theme,
         &format!(
             "{} {files} would conflict; shown with conflict markers",
@@ -33,7 +34,7 @@ fn report_conflicts(ctx: &Session, conflicts: &[String]) {
     ));
     for path in conflicts {
         ctx.out
-            .say(muted(&ctx.out.theme, &format!("         {path}")));
+            .alert(muted(&ctx.out.theme, &format!("         {path}")));
     }
     ctx.out.blank();
 }

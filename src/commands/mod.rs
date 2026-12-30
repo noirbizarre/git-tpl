@@ -99,6 +99,17 @@ impl Reporter {
         eprintln!("{}", line.as_ref());
     }
 
+    /// Print a result the user must act on, even under `--quiet`.
+    ///
+    /// For an outcome the exit code does not carry: a conflicted merge exits
+    /// with zero, so `--quiet` alone would leave nothing saying that it
+    /// conflicted. Silent under `--json`, where the payload names it.
+    pub fn alert(&self, line: impl AsRef<str>) {
+        if !self.global.json {
+            eprintln!("{}", line.as_ref());
+        }
+    }
+
     /// Print a blank line, unless quiet.
     pub fn blank(&self) {
         if self.speaks() {

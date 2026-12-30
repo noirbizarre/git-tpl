@@ -141,13 +141,13 @@ pub fn run(args: InitArgs, global: &GlobalArgs) -> Result<u8, OpError> {
 
     match &outcome.merge {
         Some(MergeOutcome::Conflicted { paths }) => {
-            ctx.out.say(warning(
+            ctx.out.alert(warning(
                 &ctx.out.theme,
                 "the merge left conflicts. Resolve them and commit:",
             ));
             ctx.out.blank();
             for path in paths {
-                ctx.out.say(format!("  {path}"));
+                ctx.out.alert(format!("  {path}"));
             }
             ctx.out.blank();
             ctx.out.say(command(&ctx.out.theme, "git status"));

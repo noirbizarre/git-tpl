@@ -266,6 +266,17 @@ fn conflicting_edits_leave_ordinary_git_conflict_markers() {
     world.move_template();
     tpl(&world.project, &["update", "--defaults"]).success();
 
+    // The exit code is zero either way, so `--quiet` must not hide a conflict.
+    tpl(&world.project, &["diff", "--stat", "--quiet"])
+        .success()
+        .says("would conflict");
+    let quiet = tpl(&world.project, &["merge", "--quiet"])
+        .success()
+        .says("CONFLICT (content): Merge conflict in README.md")
+        .says("automatic merge failed");
+    assert!(!quiet.stderr.contains("git mergetool"), "{}", quiet.stderr);
+    tpl(&world.project, &["merge", "--abort"]).success();
+
     tpl(&world.project, &["merge"])
         .success()
         .says("CONFLICT")
