@@ -4,7 +4,7 @@
 
 The toolchain is managed by [mise](https://mise.jdx.dev/); every tool is pinned
 to an exact build in `mise.lock`, so a local run and a CI run use the same
-versions.
+versions. Zensical, which builds the documentation, is pinned in `mise.toml`.
 
 Install Rust through rustup, then clone the repository and install the managed tools:
 
@@ -166,7 +166,8 @@ Existing `mise run fmt`, `mise run fmt:check` and `mise run tpl` invocations rem
 mise run ci
 ```
 
-This runs formatting, Clippy, spelling, workflow and Markdown linting, tests and the documentation build.
+This runs formatting, Clippy, spelling, workflow and Markdown linting, every commit hook, tests and the
+documentation build.
 Use targeted checks while developing, and report any checks that could not run.
 The [architecture documentation](https://noirbizarre.github.io/git-tpl/architecture/implementation/)
 explains the implementation boundaries and enforced invariants.

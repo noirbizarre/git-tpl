@@ -192,11 +192,12 @@ run = [
 
 [tasks.docs]
 description = "Serve the documentation locally"
-run = "uvx zensical serve"
+# Pinned here, and to the same version below: uv resolves it, so mise.lock cannot.
+run = "uvx zensical@0.1.8 serve"
 
 [tasks."docs:build"]
 description = "Build the documentation"
-run = "uvx zensical build"
+run = "uvx zensical@0.1.8 build"
 
 # --- Release ----------------------------------------------------------------
 
