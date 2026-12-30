@@ -2,6 +2,8 @@
 
 **Status:** accepted
 
+[ADR-050](050-template-switch-and-explicit-merge.md) clarifies this decision: `--merge` runs an ordinary merge as a separate, explicit step after rendering.
+
 ## Context
 
 A project generated from a template needs to receive template updates later.

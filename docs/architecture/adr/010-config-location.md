@@ -2,6 +2,9 @@
 
 **Status:** accepted
 
+[ADR-038](038-compose-pinned-sibling-templates.md) amends this decision: the file also records the exact commit of each selected composed child,
+which git-tpl writes.
+
 ## Context
 
 The project needs a versioned file recording the template and the answers.

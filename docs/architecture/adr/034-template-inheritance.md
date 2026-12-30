@@ -2,6 +2,12 @@
 
 **Status:** accepted
 
+**Amended by:** [ADR-042](042-explicit-lint-syntax.md) for the syntax checks lint runs on inherited files,
+and [ADR-045](045-source-object-cache.md) for cloning: complete cached objects are reused instead of cloning every ancestor on every run.
+
+A tag is accepted as a pin but can move.
+Only a full commit ID is immutable; see [Reproducibility](../../usage/reproducibility.md).
+
 **Relates to:** [ADR-005](005-append-only-refs.md) (a parent revision is a pinned Git reference, the same rule),
 [ADR-007](007-static-dependency-graph.md) (the merge happens before the graph is ever built),
 [ADR-008](008-provenance-in-trailers.md) (the new trailer), [ADR-012](012-template-loader.md) (the `parent:`

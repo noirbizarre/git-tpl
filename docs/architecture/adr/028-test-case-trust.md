@@ -2,6 +2,9 @@
 
 **Status:** accepted
 
+[ADR-034](034-template-inheritance.md) limits this decision to data sources: an `[extends]` ancestor is checked against `[trust]`,
+in `git tpl test` too.
+
 **Supersedes:** the application, to `git tpl test` only, of ADR-013's "never granted by omission" rule for a
 template's declared remote data sources; and the framing in ADR-027's "Gating" section that a template's
 data-source trust and its test-time capability are unrelated, oppositely-shaped concerns.

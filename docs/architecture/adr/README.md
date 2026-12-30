@@ -24,7 +24,7 @@ explains the code that existed.
 | [013](013-user-configuration.md) | User preferences live in `~/.config/git-tpl/config.toml` |
 | [014](014-strict-undefined.md) | An undefined name in a rendered file may be an error |
 | [015](015-machine-readable-output.md) | `--json` carries a stable diagnostic code on every failure |
-| [016](016-template-tests-are-data.md) | Template tests are declarative cases in the template repository, with no code execution |
+| [016](016-template-tests-are-data.md) | Template tests are declarative cases in the template repository; test commands came later, in ADR-027 |
 | [017](017-ignore-evaluation.md) | `.gitignore` is evaluated by us, not by libgit2 |
 | [018](018-seed-context.md) | A prompt seed may be derived from the repository, through a closed context |
 | [019](019-templates-address-never-act.md) | A template may address the user and declare Git remotes; it never runs anything |
@@ -46,7 +46,7 @@ explains the code that existed.
 | [035](035-github-actions-progress-reporter.md) | `test` reports progress as GitHub Actions workflow commands, auto-detected |
 | [036](036-shard-and-record-durations.md) | `--shard` and `--record-durations` balance a test suite across a CI matrix |
 | [037](037-non-interactive-hunk-selection.md) | `backport` hunks can be listed and named in advance, so a script can select without a prompt |
-| [038](038-compose-pinned-sibling-templates.md) | Pinned sibling templates render independent module trees in one deterministic, append-only project ref |
+| [038](038-compose-pinned-sibling-templates.md) | Sibling templates render independent module trees in one deterministic, append-only project ref |
 | [039](039-native-diff-presentation.md) | Native Git owns patch and diffstat presentation, including the configured pager |
 | [040](040-native-merge-abort.md) | Native Git owns explicit merge abort recovery |
 | [041](041-typed-supplied-answers.md) | Supplied answers preserve typed versus CLI origins |

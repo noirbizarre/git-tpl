@@ -2,6 +2,9 @@
 
 **Status:** accepted
 
+Later path checks also reject `.git` components in any letter case, NUL, and drive prefixes such as `C:`.
+They protect the project's repository and Windows checkouts, and apply to rendered output on every platform.
+
 **Relates to:**
 [ADR-003](003-minijinja-only.md),
 [ADR-006](006-no-runtime-context.md)

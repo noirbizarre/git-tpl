@@ -2,6 +2,8 @@
 
 **Status:** accepted
 
+[ADR-028](028-test-case-trust.md) supersedes the trust rule below for `git tpl test` only: a case declares its own trust in data sources.
+
 ## Context
 
 Three unrelated frustrations share a shape: they are facts about a *person*, not about a project.

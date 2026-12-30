@@ -2,6 +2,9 @@
 
 **Status:** accepted
 
+**Superseded in part by:** [ADR-027](027-test-case-commands.md) for the "no `command` key" clause, [ADR-030](030-test-never-resolves-a-remote-template.md) for which revision cases are read
+from, and [ADR-032](032-write-only-writes.md) for `expect` failures under `--write`.
+
 [ADR-046](046-declarative-migration-tests.md) extends cases with declarative project upgrades and migration assertions.
 [ADR-049](049-toml-snapshot-manifests.md) supersedes the snapshot manifest serialization and content-integrity checks.
 

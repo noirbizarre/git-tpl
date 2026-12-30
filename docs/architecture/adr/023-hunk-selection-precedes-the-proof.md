@@ -2,6 +2,8 @@
 
 **Status:** accepted
 
+[ADR-037](037-non-interactive-hunk-selection.md) amends this decision: hunks can also be named in advance, without a terminal.
+
 **Relates to:** [ADR-020](020-backport-is-a-patch.md), [ADR-022](022-backport-unsubstitutes.md)
 
 Amends what ADR-020's round-trip check is taken against.

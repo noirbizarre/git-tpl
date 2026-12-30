@@ -2,6 +2,10 @@
 
 **Status:** accepted
 
+Later decisions add cases where an unchanged tree still creates a commit, because what it records changed:
+a discovered migration ([ADR-024](024-template-migrations.md)), a switched source ([ADR-050](050-template-switch-and-explicit-merge.md)) and newly captured one-shot paths ([ADR-053](053-one-shot-rendered-files.md)).
+The [Git model](../git-model.md) lists them all.
+
 ## Context
 
 `git tpl update` re-renders and needs to record the result. It could:
