@@ -129,7 +129,7 @@ The same three, read by the same parsers, are what [`--answers-from`](../answers
 about what YAML means rather than two.
 
 Three formats is a deliberate limit, and adding a fourth needs a real reason.
-All three have exact type mappings, and whichever you pick, the same file produces the same context.
+The three map to the same types, with the exceptions under [Types are preserved](#types-are-preserved).
 
 ### About YAML
 
@@ -150,6 +150,9 @@ Two further points, because a data source is untrusted input:
 
 - **Duplicate keys, multiple documents and unbounded alias expansion are refused**, rather than resolved to
   whichever answer the parser happened to reach first.
+- **A YAML file is limited** to 1 MiB, 1,024 entries in any one list or mapping, 25,000 nodes in all and 64 levels
+  of nesting. A larger one fails with `tpl::data::parse`. TOML and JSON have none of these limits, so use one of
+  them for a large file.
 - **A tag is not an instruction.** `!!python/object:os.system` is the classic YAML exploit; here the tag is
   dropped and the scalar kept, because git-tpl constructs nothing from data.
 
@@ -177,7 +180,10 @@ timeout-minutes: {{ data.ci.versions.timeout }}
 {% endif %}
 ```
 
-Nothing is stringified on the way in.
+Nothing is stringified on the way in, with two exceptions:
+
+- A TOML date or time becomes a string, because the context has no date type.
+- A JSON or YAML integer outside the signed 64-bit range becomes a floating-point number, and loses precision.
 
 ## Dynamic sources
 

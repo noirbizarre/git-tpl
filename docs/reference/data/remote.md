@@ -156,6 +156,8 @@ It is parsed defensively, and:
 | Redirects followed | 5 |
 | Retries | none |
 
+A YAML file has [lower limits](index.md#about-yaml), wherever it comes from.
+
 The size limit is enforced while reading the body, never taken from `Content-Length` — that header is a claim
 made by the party being bounded.
 A malformed response is an error that names the source rather than a panic or a partial context.

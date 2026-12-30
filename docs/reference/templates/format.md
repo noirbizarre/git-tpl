@@ -312,8 +312,9 @@ any of them by name, add files, and replace files the parent renders. The rules,
 - **Order:** the parent's own entries come first, in the parent's own declaration order, then the child's new
   ones. An entry the child overrides **keeps the parent's position** — overriding a question does not move it in
   the prompt sequence.
-- **`name`, `description`, `root`, `strict`, `note` and `note_file` are never inherited.** Each layer's own
-  manifest is authoritative for these; a child that wants its parent's note copies it.
+- **`name`, `description`, `root`, `strict`, `note`, `note_file` and `[[compose]]` are never inherited.** Each
+  layer's own manifest is authoritative for these; a child that wants its parent's note or composed modules copies
+  their declaration.
 - **Files** are merged by their pre-render path: a child's `template/README.md.jinja` replaces the parent's file
   at the same path entirely; a parent's file the child does not mention is included unchanged.
 - **A child may add no files of its own at all** — one that only overrides a question or a data source has
@@ -462,6 +463,8 @@ When colour is disabled, the sanitised Markdown source is shown instead, preserv
 The normal colour policy applies: `--color always` renders Markdown even through a pipe,
 while `--color never` always preserves the source.
 Automatic colour normally turns formatting off for piped stderr, `NO_COLOR` or `TERM=dumb`.
+
+A note longer than 8 KiB is cut at that size when shown, with a marker saying so.
 
 ### What a note cannot do
 

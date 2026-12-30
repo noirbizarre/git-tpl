@@ -83,7 +83,8 @@ extension:
 
 YAML matters here specifically: `.copier-answers.yml` and most hand-written house-defaults files are YAML, and
 requiring a `yq` step first would have undercut the point of the flag.
-It is YAML 1.2, so `no` is the string `"no"` — see [About YAML](data/index.md#about-yaml).
+It is YAML 1.2, so `no` is the string `"no"`, and its size is limited — see
+[About YAML](data/index.md#about-yaml).
 
 ## Types are preserved
 

@@ -42,7 +42,8 @@ and `module_path` answers `modules/jira` and `modules/confluence`.
 `path = "sources"` for its `sources` list and `path = "integrations"` for its `integrations` list;
 those render as `sources/pi` and `integrations/pi`, even if the IDs match.
 It is a literal repository-relative directory (nested safe names are allowed), not an expression;
-absolute paths, empty segments, `.`/`..`, `.git`, separators other than `/`, and control characters are rejected.
+each segment may contain only ASCII letters, digits, `-`, `_` and `.`, and the whole path at most 240 characters.
+Absolute paths, empty segments, `.`, `..` and `.git` are rejected.
 Without it, `module_path` remains `modules/<id>` for backwards compatibility.
 To use those injected answers, the child declares `module_name` and `module_path` as string questions.
 These are instance-aware authoring conventions, not mandatory declarations validated by composition:
@@ -60,6 +61,10 @@ The `ref` may be a branch, tag or commit.
 Each child source requires its own network trust decision; trusting the parent does not trust the children.
 Persistent parent trust covers only the parent's data requests.
 Children and their ancestors need their own matching trust entries or explicit invocation-wide `--trust`.
+A list may select at most 32 modules.
+An ID has at most 48 characters: lowercase ASCII letters, digits and `-`, neither starting nor ending with `-`.
+Each `[[compose]]` entry must name a different list question in `from`.
+A template that [extends](format.md#extends) another does not inherit its `[[compose]]` entries.
 IDs must be unique within each list, but separate lists may use the same ID.
 For example, a source and an integration named `pi` may both write different files under `modules/pi/`.
 If they write the same file path, composition refuses the collision rather than choosing a winner.
