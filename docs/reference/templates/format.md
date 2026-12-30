@@ -383,7 +383,7 @@ Consequently, repeating `extends "parent:base.html.jinja"` in the parent's decla
 use distinct partial names when a deeper chain needs to reach multiple ancestor implementations.
 
 A chain may be several templates deep (a `base`, extended by a language-specific template, extended by a
-project's own), up to a small depth limit, but each template names exactly one parent — no multiple inheritance,
+project's own), with at most 8 ancestors, but each template names exactly one parent — no multiple inheritance,
 no diamonds. A chain that revisits a template it has already resolved is rejected before anything renders.
 
 A remote (non-local) `source` needs the same confirmation a `[data]` `kind = "git"` source does — `--trust`, a
