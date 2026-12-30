@@ -216,11 +216,7 @@ pub fn access(global: &GlobalArgs) -> Result<tpl::git::cache::Access, OpError> {
             .map(PathBuf::from)
             .filter(|path| path.is_absolute())
             .map(|path| path.join("git-tpl"))
-            .or_else(|| {
-                std::env::var_os("HOME")
-                    .or_else(|| std::env::var_os("USERPROFILE"))
-                    .map(|home| PathBuf::from(home).join(".cache/git-tpl"))
-            })
+            .or_else(|| tpl::userconfig::home().map(|home| home.join(".cache/git-tpl")))
     };
     Ok(tpl::git::cache::Access::new(root, global.offline))
 }

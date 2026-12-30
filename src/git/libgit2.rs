@@ -2186,8 +2186,7 @@ fn credential_callbacks<'a>(url: &str) -> RemoteCallbacks<'a> {
             }
             if !tried_default {
                 tried_default = true;
-                if let Some(home) = std::env::var_os("HOME") {
-                    let home = PathBuf::from(home);
+                if let Some(home) = crate::userconfig::home() {
                     for name in ["id_ed25519", "id_rsa", "id_ecdsa"] {
                         let key = home.join(".ssh").join(name);
                         if key.exists()
