@@ -217,7 +217,9 @@ The type becomes a changelog heading, so choose it as if someone will read it in
 mise run ci
 ```
 
-Formatting, Clippy, spelling, workflow and documentation linting, tests and the documentation build. Same as CI.
+Formatting, Clippy, spelling, workflow and documentation linting, every commit hook, tests and the documentation build.
+CI also runs what needs another environment:
+the other platforms, the minimum supported Rust version, the release builds and the release contract.
 
 ## Maintaining this project's template
 

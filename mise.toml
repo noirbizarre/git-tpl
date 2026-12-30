@@ -151,9 +151,17 @@ run = "cargo insta review"
 description = "Run every check that does not modify the working tree"
 depends = ["format:check", "lint", "lint:actions", "lint:md", "spell", "test"]
 
+[tasks.hooks]
+description = "Run every commit hook over the whole repository"
+# CI runs this same command. The architecture hooks exist nowhere else, so
+# without it a local run passes on a violation that fails the pull request.
+run = "prek run --all-files --show-diff-on-failure"
+
 [tasks.ci]
-description = "Everything CI runs, locally"
-depends = ["check", "docs:build"]
+description = "The checks CI runs, for this platform and toolchain"
+# Only CI covers the other platforms, the MSRV, the release-mode object-format
+# test, the release contract and the installer action.
+depends = ["check", "hooks", "docs:build"]
 
 # --- git-tpl itself ---------------------------------------------------------
 
