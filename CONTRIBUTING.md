@@ -130,9 +130,11 @@ profile/target options.
 
 | Command | What it does |
 |---|---|
+| `mise default` | Format, lint, build and test |
 | `mise build` | Build the project |
 | `mise cli` | Run `git-tpl` from source (passes flags through) |
 | `mise test` | Run the tests (accepts nextest selectors) |
+| `mise test:doc` | Run the documentation tests |
 | `mise cover` | Run the tests with coverage |
 | `mise format` | Format |
 | `mise format:check` | Check formatting without rewriting |
@@ -147,11 +149,11 @@ profile/target options.
 | `mise docs:build` | Build the documentation |
 | `mise changelog` | Preview the changelog for unreleased commits |
 | `mise release` | Show the version the next release would take |
+| `mise ship:validate` | Check the release setup with the `gh ship` extension |
 | `mise tpl:update` | Bring the rendered template ref up to date |
 | `mise tpl:diff` | Show what merging the template would change |
 | `mise tpl:merge` | Merge the updated rendered template |
 | `mise tpl:check` | Update the rendered ref, then fail if its merge would change files |
-| `mise ship:validate` | Validate the release contract |
 
 `mise <task>` is a shorthand for `mise run <task>`, but a builtin subcommand of
 the same name wins it silently — which is why the format task is `format` and
