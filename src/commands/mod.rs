@@ -253,6 +253,29 @@ pub fn write_out(bytes: &[u8]) -> Result<(), OpError> {
     Ok(())
 }
 
+/// Write a `--json` success payload to stdout.
+pub fn print_success(payload: serde_json::Value) -> Result<(), OpError> {
+    write_json(&crate::report::success(payload))
+}
+
+/// Write one JSON document to stdout: indented and coloured for a person at a
+/// terminal, compact and plain for the program reading a pipe or a file.
+///
+/// A closed pipe is tolerated, as [`write_out`] does.
+pub fn write_json(document: &serde_json::Value) -> Result<(), OpError> {
+    match console_json::write_json_stdout(document) {
+        Ok(()) => write_out(b"\n"),
+        Err(console_json::Error::Render(error))
+            if error.io_error_kind() == Some(io::ErrorKind::BrokenPipe) =>
+        {
+            Ok(())
+        }
+        Err(error) => Err(OpError::StdoutFailed {
+            reason: error.to_string(),
+        }),
+    }
+}
+
 /// Turn `--trust` and the interactivity preferences into what `ops` expects.
 ///
 /// Exactly parallel to [`answering`], and for the same reason: `--defaults` and

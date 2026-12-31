@@ -17,10 +17,7 @@ pub fn run(args: MergeArgs, global: &GlobalArgs) -> Result<u8, OpError> {
             // Its own `result`, not one of `MergeOutcome`'s: aborting is the
             // undoing of a merge, and reporting it as `upToDate` would tell a
             // caller the opposite of what happened.
-            println!(
-                "{}",
-                crate::report::success(serde_json::json!({ "result": "aborted" }))
-            );
+            super::print_success(serde_json::json!({ "result": "aborted" }))?;
         }
         return Ok(crate::exit::SUCCESS);
     }
@@ -34,7 +31,7 @@ pub fn run(args: MergeArgs, global: &GlobalArgs) -> Result<u8, OpError> {
 
     let payload = present(&ctx, &id, &outcome);
     if global.json {
-        println!("{}", crate::report::success(payload));
+        super::print_success(payload)?;
     }
     Ok(crate::exit::SUCCESS)
 }

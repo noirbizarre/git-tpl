@@ -59,7 +59,7 @@ pub fn run(args: CacheArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         }
     };
     if global.json {
-        println!("{}", crate::report::success(result));
+        super::print_success(result)?;
     }
     Ok(crate::exit::SUCCESS)
 }

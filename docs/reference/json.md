@@ -20,6 +20,11 @@ payload of their own.
 Almost every command emits its payload to **stdout**; the three whose stdout is already the payload are
 [`show`, `completion` and `man`](#show-completion-and-man).
 
+In a pipe or a file, you read the payload as one compact line without colours, even with `--color always`.
+In a terminal, you view it indented, and coloured under the usual
+[colour policy](configuration.md#the-environment).
+The data is the same in both.
+
 `--json` replaces the human-readable report.
 Warnings still go to stderr, so a piped `--json` stream stays parseable:
 

@@ -126,7 +126,7 @@ pub fn run(args: BackportArgs, global: &GlobalArgs) -> Result<u8, OpError> {
             print_text(&ctx, &args, result);
         }
         if global.json {
-            println!("{}", crate::report::success(grouped_json(&args, &results)));
+            super::print_success(grouped_json(&args, &results))?;
         }
         return Ok(crate::exit::SUCCESS);
     }
@@ -151,7 +151,7 @@ pub fn run(args: BackportArgs, global: &GlobalArgs) -> Result<u8, OpError> {
     print_text(&ctx, &args, &result);
 
     if global.json {
-        println!("{}", crate::report::success(json(&args, &result)));
+        super::print_success(json(&args, &result))?;
     } else if args.output.is_none() && args.output_dir.is_none() && !result.patch.is_empty() {
         // The patch is data, so it goes to stdout and nowhere else. Everything
         // above went to stderr precisely so that this stays pipeable straight

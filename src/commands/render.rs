@@ -91,7 +91,7 @@ pub fn run(args: RenderArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         if !rendered.provenance.composed.is_empty() {
             result["composed"] = crate::report::composed(&rendered.provenance.composed);
         }
-        println!("{}", crate::report::success(result));
+        super::print_success(result)?;
         return Ok(crate::exit::SUCCESS);
     }
 

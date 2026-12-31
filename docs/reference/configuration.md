@@ -448,7 +448,7 @@ The complete rules are those of [console-colors](https://github.com/noirbizarre/
 These rules govern git-tpl's own output.
 In command messages, diagnostics and prompts, inline code such as paths, identifiers and suggested commands
 uses cyan highlighting when colour is enabled, and backtick delimiters in plain output.
-JSON retains the original text without terminal styling.
+[JSON](json.md) keeps the original text, and only has colours when you view it in a terminal.
 They also apply to built-in help and argument-parsing errors.
 Terminal detection follows the stream you read: stdout for help, stderr for errors and everything else.
 Help redirected to a file is therefore plain, even when you run the command in a terminal.

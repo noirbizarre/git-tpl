@@ -66,7 +66,7 @@ pub fn run(args: TestArgs, global: &GlobalArgs) -> Result<u8, OpError> {
     report_ignored_paths(&ctx.out, &report.template.ignored);
 
     if global.json {
-        println!("{}", crate::report::success(json(&report)));
+        super::print_success(json(&report))?;
     } else {
         print_text(&ctx, &report, args.write);
     }

@@ -357,6 +357,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7bd3e0801461853e9f710b861cb5fd901d61f7284c950308f2714ce6a97bfdf5"
 
 [[package]]
+name = "console-json"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ea7be66c1e648db9717a5e55a0f3e224ff353606fb62b7ce299562906e47f58d"
+dependencies = [
+ "console",
+ "console-colors",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.28",
+]
+
+[[package]]
 name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -921,6 +934,7 @@ dependencies = [
  "clap_mangen",
  "console",
  "console-colors",
+ "console-json",
  "deunicode",
  "git2",
  "hex",

@@ -54,14 +54,11 @@ pub fn run(args: ContextArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         let value = tpl::eval::evaluate(expression, &rendered.context, "--eval", &partials)?;
 
         if global.json {
-            println!(
-                "{}",
-                crate::report::success(serde_json::json!({
-                    "expression": expression,
-                    "type": value.type_name(),
-                    "value": value,
-                }))
-            );
+            super::print_success(serde_json::json!({
+                "expression": expression,
+                "type": value.type_name(),
+                "value": value,
+            }))?;
         } else {
             // The type as well as the value: `"1"` and `1` print identically
             // and behave differently, which is the bug being debugged about
@@ -83,7 +80,7 @@ pub fn run(args: ContextArgs, global: &GlobalArgs) -> Result<u8, OpError> {
             // `status --json` follows for its own optional fields).
             map.insert("extends".to_string(), extends_json(&rendered.template));
         }
-        println!("{}", crate::report::success(payload));
+        super::print_success(payload)?;
         return Ok(crate::exit::SUCCESS);
     }
 

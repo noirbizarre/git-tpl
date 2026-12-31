@@ -70,7 +70,9 @@ fn main() -> ExitCode {
                 // Stdout, and still a non-zero exit. A caller reads the code
                 // to branch and the exit status to fail; neither substitutes
                 // for the other.
-                println!("{}", report::error(&error));
+                // Nothing is left to tell about a stdout that cannot be
+                // written: the exit status below already says it failed.
+                let _ = commands::write_json(&report::error(&error));
             } else {
                 // `{:?}` is miette's rendered diagnostic — the code, the help,
                 // the source snippet — not the derive output. `{}` would print

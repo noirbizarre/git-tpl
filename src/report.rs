@@ -18,19 +18,19 @@ use serde_json::{Value, json};
 /// ```json
 /// {"ok": false, "error": {"code": "…", "message": "…", "help": "…", "causes": [...]}}
 /// ```
-pub fn error<E: Diagnostic + 'static>(error: &E) -> String {
-    json!({ "ok": false, "error": diagnostic(error) }).to_string()
+pub fn error<E: Diagnostic + 'static>(error: &E) -> Value {
+    json!({ "ok": false, "error": diagnostic(error) })
 }
 
 /// Render a success payload, tagging it so `ok` is present on both branches.
 ///
 /// A consumer should be able to check one field without first knowing which
 /// command it ran.
-pub fn success(mut payload: Value) -> String {
+pub fn success(mut payload: Value) -> Value {
     if let Value::Object(map) = &mut payload {
         map.insert("ok".into(), Value::Bool(true));
     }
-    payload.to_string()
+    payload
 }
 
 /// The `changes` array, as `init` and `update` report it.
@@ -237,13 +237,9 @@ mod tests {
         span: SourceSpan,
     }
 
-    fn parse(text: &str) -> Value {
-        serde_json::from_str(text).expect("valid JSON")
-    }
-
     #[test]
     fn a_failure_envelope_carries_the_code() {
-        let json = parse(&error(&Inner));
+        let json = error(&Inner);
         assert_eq!(json["ok"], Value::Bool(false));
         assert_eq!(json["error"]["code"], "tpl::test::inner");
         assert_eq!(json["error"]["message"], "the inner thing failed");
@@ -254,7 +250,7 @@ mod tests {
     // inner one names the reason, and only the pair is actionable.
     #[test]
     fn the_cause_chain_is_reported_with_its_own_codes() {
-        let json = parse(&error(&Outer { source: Inner }));
+        let json = error(&Outer { source: Inner });
         assert_eq!(json["error"]["code"], "tpl::test::outer");
         assert_eq!(json["error"]["causes"][0]["code"], "tpl::test::inner");
         assert_eq!(json["error"]["causes"][0]["help"], "try the other thing");
@@ -262,7 +258,7 @@ mod tests {
 
     #[test]
     fn a_diagnostic_without_a_cause_reports_no_chain() {
-        let json = parse(&error(&Inner));
+        let json = error(&Inner);
         assert!(json["error"].get("causes").is_none());
     }
 
@@ -271,7 +267,7 @@ mod tests {
     // and dropping it leaves the caller with "failed to load `x`" and nothing.
     #[test]
     fn a_plain_error_source_is_reported_without_a_code() {
-        let json = parse(&error(&Wrapper { source: Plain }));
+        let json = error(&Wrapper { source: Plain });
         assert_eq!(json["error"]["code"], "tpl::test::wrapper");
         assert_eq!(
             json["error"]["causes"][0]["message"],
@@ -285,10 +281,10 @@ mod tests {
     // would have drawn.
     #[test]
     fn a_labelled_span_is_reported_with_its_offset_and_length() {
-        let json = parse(&error(&Spanned {
+        let json = error(&Spanned {
             source_code: "{{ projct_name }}".into(),
             span: (3, 11).into(),
-        }));
+        });
         assert_eq!(json["error"]["labels"][0]["offset"], 3);
         assert_eq!(json["error"]["labels"][0]["length"], 11);
         assert_eq!(json["error"]["labels"][0]["label"], "the offending name");
@@ -296,13 +292,13 @@ mod tests {
 
     #[test]
     fn a_diagnostic_without_a_label_reports_no_spans() {
-        let json = parse(&error(&Inner));
+        let json = error(&Inner);
         assert!(json["error"].get("labels").is_none());
     }
 
     #[test]
     fn a_success_payload_is_tagged_ok() {
-        let json = parse(&success(json!({ "files": [] })));
+        let json = success(json!({ "files": [] }));
         assert_eq!(json["ok"], Value::Bool(true));
         assert_eq!(json["files"], json!([]));
     }

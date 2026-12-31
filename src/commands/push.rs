@@ -19,14 +19,11 @@ pub fn run(args: RemoteArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         ctx.out
             .say(format!("Would push {ref_name} to {}", preferences.remote));
         if global.json {
-            println!(
-                "{}",
-                crate::report::success(serde_json::json!({
-                    "dryRun": true,
-                    "remote": preferences.remote,
-                    "ref": ref_name,
-                }))
-            );
+            super::print_success(serde_json::json!({
+                "dryRun": true,
+                "remote": preferences.remote,
+                "ref": ref_name,
+            }))?;
         }
         return Ok(crate::exit::SUCCESS);
     }
@@ -35,13 +32,10 @@ pub fn run(args: RemoteArgs, global: &GlobalArgs) -> Result<u8, OpError> {
     ctx.out
         .say(format!("Pushed {ref_name} to {}.", preferences.remote));
     if global.json {
-        println!(
-            "{}",
-            crate::report::success(serde_json::json!({
-                "remote": preferences.remote,
-                "ref": ref_name,
-            }))
-        );
+        super::print_success(serde_json::json!({
+            "remote": preferences.remote,
+            "ref": ref_name,
+        }))?;
     }
     Ok(crate::exit::SUCCESS)
 }

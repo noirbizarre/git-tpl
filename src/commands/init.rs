@@ -52,7 +52,7 @@ pub fn run(args: InitArgs, global: &GlobalArgs) -> Result<u8, OpError> {
             &base.out, &base.user, &access, project, &args, &template, answers,
         )?;
         if global.json {
-            println!("{}", crate::report::success(payload));
+            super::print_success(payload)?;
         }
         return Ok(crate::exit::SUCCESS);
     }
@@ -241,33 +241,30 @@ pub fn run(args: InitArgs, global: &GlobalArgs) -> Result<u8, OpError> {
     }
 
     if global.json {
-        println!(
-            "{}",
-            crate::report::success(serde_json::json!({
-                "id": outcome.id.as_str(),
-                "ref": outcome.id.ref_name(),
-                "template": outcome.source,
-                "revision": crate::report::revision(
-                    Some(&outcome.reference),
-                    Some(outcome.revision),
-                    Some(outcome.dirty),
-                ),
-                "commit": outcome.commit.to_hex(),
-                "changes": crate::report::changes(&outcome.changes),
-                // `null` under `--no-merge`, which is a different thing from
-                // a merge that happened and did nothing.
-                "merge": outcome.merge.as_ref().map(crate::report::merge),
-                "configPath": relative.display().to_string(),
-                "configCommitted": outcome.config_committed,
-                "ignoredAnswers": outcome.ignored_answers,
-                // Raw, unsanitised: escape sequences are a terminal's problem
-                // and this stream reaches no terminal. Its prose is not a
-                // contract — ADR-016's "no message matching" applies here too,
-                // so branch on its presence, never on its text.
-                "note": outcome.note,
-                "remotes": outcome.remotes.iter().map(declared_remote).collect::<Vec<_>>(),
-            }))
-        );
+        super::print_success(serde_json::json!({
+            "id": outcome.id.as_str(),
+            "ref": outcome.id.ref_name(),
+            "template": outcome.source,
+            "revision": crate::report::revision(
+                Some(&outcome.reference),
+                Some(outcome.revision),
+                Some(outcome.dirty),
+            ),
+            "commit": outcome.commit.to_hex(),
+            "changes": crate::report::changes(&outcome.changes),
+            // `null` under `--no-merge`, which is a different thing from
+            // a merge that happened and did nothing.
+            "merge": outcome.merge.as_ref().map(crate::report::merge),
+            "configPath": relative.display().to_string(),
+            "configCommitted": outcome.config_committed,
+            "ignoredAnswers": outcome.ignored_answers,
+            // Raw, unsanitised: escape sequences are a terminal's problem
+            // and this stream reaches no terminal. Its prose is not a
+            // contract — ADR-016's "no message matching" applies here too,
+            // so branch on its presence, never on its text.
+            "note": outcome.note,
+            "remotes": outcome.remotes.iter().map(declared_remote).collect::<Vec<_>>(),
+        }))?;
     }
 
     Ok(crate::exit::SUCCESS)
@@ -314,7 +311,7 @@ fn write_failed(path: &Path, error: &std::io::Error) -> OpError {
 /// a dry run creates nothing, so it previews on the template alone rather than
 /// requiring `--create` to have already run.
 ///
-/// Returns the machine-readable form so the caller does the single `println!`.
+/// Returns the machine-readable form so the caller does the single `print_success`.
 fn dry_run(
     out: &Reporter,
     user: &UserConfig,

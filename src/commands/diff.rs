@@ -65,22 +65,19 @@ pub fn run(args: DiffArgs, global: &GlobalArgs) -> Result<u8, OpError> {
     if global.json {
         let preview = ops::diff_stat(&ctx.repo, &ctx.root, &args.paths, args.reverse, against)?;
         let stats = &preview.changes;
-        println!(
-            "{}",
-            crate::report::success(serde_json::json!({
-                "conflicts": preview.conflicts,
-                "ignoredAnswers": rendered.as_ref().map(|preview| preview.ignored_answers.as_slice()).unwrap_or_default(),
-                "changes": stats.iter().map(|s| serde_json::json!({
-                    "path": s.path,
-                    "kind": s.kind.as_str(),
-                    "insertions": s.insertions,
-                    "deletions": s.deletions,
-                    "binary": s.binary,
-                })).collect::<Vec<_>>(),
-                "insertions": stats.iter().map(|s| s.insertions).sum::<usize>(),
-                "deletions": stats.iter().map(|s| s.deletions).sum::<usize>(),
-            }))
-        );
+        super::print_success(serde_json::json!({
+            "conflicts": preview.conflicts,
+            "ignoredAnswers": rendered.as_ref().map(|preview| preview.ignored_answers.as_slice()).unwrap_or_default(),
+            "changes": stats.iter().map(|s| serde_json::json!({
+                "path": s.path,
+                "kind": s.kind.as_str(),
+                "insertions": s.insertions,
+                "deletions": s.deletions,
+                "binary": s.binary,
+            })).collect::<Vec<_>>(),
+            "insertions": stats.iter().map(|s| s.insertions).sum::<usize>(),
+            "deletions": stats.iter().map(|s| s.deletions).sum::<usize>(),
+        }))?;
         return Ok(code(!stats.is_empty()));
     }
 

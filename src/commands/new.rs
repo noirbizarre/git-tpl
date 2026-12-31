@@ -15,13 +15,10 @@ pub fn run(global: &GlobalArgs) -> Result<u8, OpError> {
     };
     out.say("Created template.toml");
     if global.json {
-        println!(
-            "{}",
-            crate::report::success(serde_json::json!({
-                "path": tpl::template::MANIFEST_NAME,
-                "name": outcome.name,
-            }))
-        );
+        super::print_success(serde_json::json!({
+            "path": tpl::template::MANIFEST_NAME,
+            "name": outcome.name,
+        }))?;
     }
     Ok(crate::exit::SUCCESS)
 }

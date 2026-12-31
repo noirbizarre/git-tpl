@@ -63,7 +63,7 @@ fn questionnaire(declaration: &str, steps: &[(&str, &[u8])], success: bool) {
     let mut output = String::new();
     for (needle, input) in steps.iter().copied().chain(std::iter::once((
         if success {
-            "\"ok\":true"
+            "\"ok\""
         } else {
             "tpl::eval::cancelled"
         },

@@ -92,7 +92,7 @@ fn invalid_selection_counts_retry_in_place_and_can_be_corrected_or_cancelled() {
         writer.write_all(b"\r").unwrap();
         writer.flush().unwrap();
         wait_for(if scenario == 4 {
-            "\"ok\":true"
+            "\"ok\""
         } else if scenario >= 2 {
             "Select at least 2"
         } else {
@@ -120,14 +120,18 @@ fn invalid_selection_counts_retry_in_place_and_can_be_corrected_or_cancelled() {
                 writer.write_all(b" \r").unwrap();
                 writer.flush().unwrap();
             }
-            wait_for("\"ok\":true");
+            wait_for("\"ok\"");
         }
         if scenario >= 2 {
             // The first two rows must be distinct, not two aliases of `a`.
-            assert!(output.contains("\"pick\":[\"a\",\"b\"]"), "{output}");
+            // The payload is indented and coloured here, because stdout is the terminal too.
+            let compact: String = console::strip_ansi_codes(&output)
+                .split_whitespace()
+                .collect();
+            assert!(compact.contains("\"pick\":[\"a\",\"b\"]"), "{output}");
             assert!(output.contains("First A"), "{output}");
             assert!(output.contains("First help"), "{output}");
-            let widget = output.split("{\"answers\"").next().unwrap();
+            let widget = output.split("\"answers\"").next().unwrap();
             assert!(!widget.contains("Hidden duplicate"), "{output}");
         }
         let status = child.wait().unwrap();
