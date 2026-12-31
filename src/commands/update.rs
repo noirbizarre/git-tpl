@@ -25,7 +25,7 @@ pub fn run(args: UpdateArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         updated
     };
     if global.json {
-        println!("{}", crate::report::success(payload));
+        super::print_success(payload)?;
     }
     Ok(crate::exit::SUCCESS)
 }
@@ -290,7 +290,7 @@ pub(super) fn execute(
 /// Report what would change, without writing anything.
 ///
 /// Returns the machine-readable form so that the caller does the single
-/// `println!`: a dry run that stayed silent under `--json` would reopen the
+/// `print_success`: a dry run that stayed silent under `--json` would reopen the
 /// hole this command's payload exists to close.
 fn dry_run(
     ctx: &Session,

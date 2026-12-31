@@ -72,7 +72,7 @@ postinstall = [
 
 [tasks.default]
 description = "Run format, lint, build and test"
-depends = ["format", "lint", "lint:actions", "lint:md", "build", "test"]
+depends = ["format", "lint", "lint:actions", "lint:md", "build", "test", "test:doc"]
 
 [tasks.build]
 description = "Build the binary"
@@ -96,6 +96,10 @@ outputs = [
 description = "Run tests (accepts nextest selectors)"
 raw_args = true
 run = "cargo nextest run --locked"
+
+[tasks."test:doc"]
+description = "Run the documentation tests, which nextest does not run"
+run = "cargo test --doc --locked"
 
 [tasks.cover]
 description = "Run tests with coverage"
@@ -149,7 +153,7 @@ run = "cargo insta review"
 
 [tasks.check]
 description = "Run every check that does not modify the working tree"
-depends = ["format:check", "lint", "lint:actions", "lint:md", "spell", "test"]
+depends = ["format:check", "lint", "lint:actions", "lint:md", "spell", "test", "test:doc"]
 
 [tasks.hooks]
 description = "Run every commit hook over the whole repository"

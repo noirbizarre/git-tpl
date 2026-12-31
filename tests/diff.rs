@@ -324,6 +324,47 @@ mod terminal {
         }
     }
 
+    /// A person reads indented, coloured JSON; `--color never` keeps the layout.
+    #[test]
+    fn json_is_indented_and_coloured_only_for_a_terminal() {
+        let world = pending();
+        let piped = common::tpl_colored(&world.project, &["--json", "diff"]).success();
+        assert_eq!(piped.stdout.lines().count(), 1, "{}", piped.stdout);
+        assert!(!piped.stdout.contains('\x1b'), "{}", piped.stdout);
+
+        for (args, colored) in [
+            (vec!["--json", "diff"], true),
+            (vec!["--color=never", "--json", "diff"], false),
+        ] {
+            let (code, output) = diff(&world, &args, None);
+            assert_eq!(code, 0, "{output}");
+            assert_eq!(output.contains("\x1b["), colored, "{output}");
+            let plain = console::strip_ansi_codes(&output);
+            assert!(plain.contains("\n  \"ok\": true"), "{plain}");
+            assert_eq!(
+                serde_json::from_str::<serde_json::Value>(&plain).unwrap(),
+                piped.json()
+            );
+        }
+    }
+
+    /// Closing the pipe early is the reader's choice, not a failure or a panic.
+    #[test]
+    fn json_tolerates_a_reader_that_closes_the_pipe() {
+        let world = pending();
+        let (reader, writer) = std::io::pipe().expect("pipe");
+        drop(reader);
+        let output = std::process::Command::new(assert_cmd::cargo::cargo_bin!("git-tpl"))
+            .current_dir(&world.project.path)
+            .args(["--json", "diff"])
+            .env("XDG_CONFIG_HOME", world.project.config_home())
+            .stdout(writer)
+            .output()
+            .expect("run git-tpl");
+        assert!(output.status.success(), "{output:?}");
+        assert!(output.stderr.is_empty(), "{output:?}");
+    }
+
     #[test]
     fn quitting_a_pager_early_preserves_the_difference_exit_code() {
         let world = pending();

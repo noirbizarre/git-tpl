@@ -12,7 +12,7 @@ mod common;
 
 use std::path::Path;
 
-use common::{Repo, Template, tpl, tpl_colored, tpl_outside};
+use common::{Repo, Template, tpl, tpl_colored, tpl_colored_with_env, tpl_outside, tpl_with_env};
 
 /// A template with one file, `marker.txt`, so a case's `commands.rendered`/
 /// `commands.after` have something in the sandbox that came from the render
@@ -462,13 +462,76 @@ fn commands_see_clicolor_force_and_force_color_when_output_is_coloured() {
             r#"[answers]
 
 [commands]
-rendered = ["sh -c '[ \"$CLICOLOR_FORCE\" = 1 ] && [ \"$FORCE_COLOR\" = 1 ]'"]
+rendered = ["sh -c '[ \"$CLICOLOR_FORCE\" = 1 ] && [ \"$FORCE_COLOR\" = true ]'"]
 "#,
         )],
     );
 
     let output = tpl_colored(&template.repo, &["--json", "test"]).success();
     let json = output.json();
+    assert_eq!(json["cases"][0]["passed"], true, "{json}");
+}
+
+/// `NO_COLOR` outranks the variables above, so a command that inherited it
+/// would print in black and white although `--color always` was asked for.
+/// The strict `{{ env.NO_COLOR }}` proves that the template context agrees.
+#[test]
+fn a_coloured_run_hides_an_inherited_no_color_from_commands() {
+    let dir = tempfile::tempdir().unwrap();
+    let template = template(
+        dir.path(),
+        &[(
+            "tests/c.toml",
+            r#"[answers]
+
+[commands]
+before = ["sh -c '[ -z \"${NO_COLOR+set}\" ]'"]
+rendered = ["sh -c '[ {{ env.NO_COLOR is defined | lower }} = false ]'"]
+"#,
+        )],
+    );
+
+    let output = tpl_colored_with_env(&template.repo, &["--json", "test"], &[("NO_COLOR", "1")]);
+    let json = output.success().json();
+    assert_eq!(json["cases"][0]["passed"], true, "{json}");
+}
+
+/// A case that wants plain output from its tools can still ask for it.
+#[test]
+fn a_case_can_set_no_color_in_a_coloured_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let template = template(
+        dir.path(),
+        &[(
+            "tests/c.toml",
+            r#"[answers]
+
+[commands]
+rendered = ["sh -c '[ \"$NO_COLOR\" = 1 ] && [ {{ env.NO_COLOR }} = 1 ]'"]
+env = { NO_COLOR = "1" }
+"#,
+        )],
+    );
+
+    let output = tpl_colored(&template.repo, &["--json", "test"]).success();
+    let json = output.json();
+    assert_eq!(json["cases"][0]["passed"], true, "{json}");
+}
+
+/// Without colour there is nothing to undo, so the user's own setting passes through.
+#[test]
+fn a_plain_run_leaves_an_inherited_no_color_to_commands() {
+    let dir = tempfile::tempdir().unwrap();
+    let template = template(
+        dir.path(),
+        &[(
+            "tests/c.toml",
+            "[answers]\n\n[commands]\nrendered = [\"sh -c '[ \\\"$NO_COLOR\\\" = 1 ]'\"]\n",
+        )],
+    );
+
+    let output = tpl_with_env(&template.repo, &["--json", "test"], &[("NO_COLOR", "1")]);
+    let json = output.success().json();
     assert_eq!(json["cases"][0]["passed"], true, "{json}");
 }
 

@@ -47,28 +47,25 @@ pub fn run(args: QuestionsArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         .collect();
 
     if global.json {
-        println!(
-            "{}",
-            crate::report::success(serde_json::json!({
-                "template": {
-                    "name": manifest.name,
-                    "description": manifest.description,
-                    "root": manifest.root,
-                },
-                "questions": ordered
-                    .iter()
-                    .map(|(order, name, question)| describe(order, name, question, resolved_choices.get(*name).map(Vec::as_slice)))
-                    .collect::<Vec<_>>(),
-                "computed": manifest.computed.keys().collect::<Vec<_>>(),
-                "data": manifest.data.iter().map(|(name, decl)| serde_json::json!({
-                    "name": name,
-                    "source": decl.source,
-                    "kind": decl.kind,
-                    "format": decl.format,
-                    "sha256": decl.sha256,
-                })).collect::<Vec<_>>(),
-            }))
-        );
+        super::print_success(serde_json::json!({
+            "template": {
+                "name": manifest.name,
+                "description": manifest.description,
+                "root": manifest.root,
+            },
+            "questions": ordered
+                .iter()
+                .map(|(order, name, question)| describe(order, name, question, resolved_choices.get(*name).map(Vec::as_slice)))
+                .collect::<Vec<_>>(),
+            "computed": manifest.computed.keys().collect::<Vec<_>>(),
+            "data": manifest.data.iter().map(|(name, decl)| serde_json::json!({
+                "name": name,
+                "source": decl.source,
+                "kind": decl.kind,
+                "format": decl.format,
+                "sha256": decl.sha256,
+            })).collect::<Vec<_>>(),
+        }))?;
         return Ok(crate::exit::SUCCESS);
     }
 

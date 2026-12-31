@@ -46,25 +46,22 @@ pub fn run(args: LintArgs, global: &GlobalArgs) -> Result<u8, OpError> {
     let denied = verdicts.iter().filter(|v| v.denied).count();
 
     if global.json {
-        println!(
-            "{}",
-            crate::report::success(serde_json::json!({
-                "template": template.manifest.name,
-                "diagnostics": verdicts.iter().map(|v| serde_json::json!({
-                    "severity": v.finding.severity.as_str(),
-                    "code": v.finding.code,
-                    "message": v.finding.message,
-                    "help": v.finding.help,
-                    "path": v.finding.path,
-                    // The severity is the template's, `denied` is this run's
-                    // policy. Rewriting the first would lose the difference.
-                    "denied": v.denied,
-                })).collect::<Vec<_>>(),
-                "errors": errors,
-                "warnings": verdicts.len() - errors,
-                "denied": denied,
-            }))
-        );
+        super::print_success(serde_json::json!({
+            "template": template.manifest.name,
+            "diagnostics": verdicts.iter().map(|v| serde_json::json!({
+                "severity": v.finding.severity.as_str(),
+                "code": v.finding.code,
+                "message": v.finding.message,
+                "help": v.finding.help,
+                "path": v.finding.path,
+                // The severity is the template's, `denied` is this run's
+                // policy. Rewriting the first would lose the difference.
+                "denied": v.denied,
+            })).collect::<Vec<_>>(),
+            "errors": errors,
+            "warnings": verdicts.len() - errors,
+            "denied": denied,
+        }))?;
     } else {
         print_text(&ctx, &verdicts, errors, denied);
     }

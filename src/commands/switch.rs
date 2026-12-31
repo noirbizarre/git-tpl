@@ -95,7 +95,7 @@ pub fn run(args: SwitchArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         switched
     };
     if global.json {
-        println!("{}", crate::report::success(payload));
+        super::print_success(payload)?;
     }
     Ok(crate::exit::SUCCESS)
 }

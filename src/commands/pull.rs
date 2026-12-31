@@ -21,10 +21,7 @@ pub fn run(args: PullArgs, global: &GlobalArgs) -> Result<u8, OpError> {
     // An unchanged rendering can still be pending integration from an earlier update.
     let merged = integrate(&ctx, args.message.as_deref(), !args.no_commit)?;
     if global.json {
-        println!(
-            "{}",
-            crate::report::success(serde_json::json!({ "update": updated, "merge": merged }))
-        );
+        super::print_success(serde_json::json!({ "update": updated, "merge": merged }))?;
     }
     Ok(crate::exit::SUCCESS)
 }

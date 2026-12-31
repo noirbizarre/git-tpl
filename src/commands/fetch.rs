@@ -22,14 +22,11 @@ pub fn run(args: RemoteArgs, global: &GlobalArgs) -> Result<u8, OpError> {
             preferences.remote
         ));
         if global.json {
-            println!(
-                "{}",
-                crate::report::success(serde_json::json!({
-                    "dryRun": true,
-                    "remote": preferences.remote,
-                    "refspec": preferences.fetch_refspec(),
-                }))
-            );
+            super::print_success(serde_json::json!({
+                "dryRun": true,
+                "remote": preferences.remote,
+                "refspec": preferences.fetch_refspec(),
+            }))?;
         }
         return Ok(crate::exit::SUCCESS);
     }
@@ -109,23 +106,20 @@ pub fn run(args: RemoteArgs, global: &GlobalArgs) -> Result<u8, OpError> {
     };
 
     if global.json {
-        println!(
-            "{}",
-            crate::report::success(serde_json::json!({
-                "remote": preferences.remote,
-                "ref": ref_name,
-                "state": state,
-                "localPresent": report.local_tip.is_some(),
-                "remotePresent": report.remote_tip.is_some(),
-                // Absence of either tip prevents an ancestry comparison.
-                "relation": relation.as_ref().map(|relation| serde_json::json!({
-                    "ahead": relation.ahead,
-                    "behind": relation.behind,
-                    "synced": relation.is_synced(),
-                    "diverged": relation.is_diverged(),
-                })),
-            }))
-        );
+        super::print_success(serde_json::json!({
+            "remote": preferences.remote,
+            "ref": ref_name,
+            "state": state,
+            "localPresent": report.local_tip.is_some(),
+            "remotePresent": report.remote_tip.is_some(),
+            // Absence of either tip prevents an ancestry comparison.
+            "relation": relation.as_ref().map(|relation| serde_json::json!({
+                "ahead": relation.ahead,
+                "behind": relation.behind,
+                "synced": relation.is_synced(),
+                "diverged": relation.is_diverged(),
+            })),
+        }))?;
     }
 
     Ok(crate::exit::SUCCESS)

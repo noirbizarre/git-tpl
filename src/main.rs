@@ -15,9 +15,11 @@ mod prompt;
 mod report;
 mod theme;
 
+use std::ffi::OsString;
 use std::process::ExitCode;
 
-use clap::{Arg, ArgAction, CommandFactory, FromArgMatches};
+use clap::{Arg, ArgAction, CommandFactory, Parser};
+use console_colors::{Stream, detect_stream, set_color_choice};
 use miette::Report;
 use miette_console::{Backticks, ConsoleHandler};
 
@@ -26,9 +28,11 @@ use cli::{Cli, Command};
 fn main() -> ExitCode {
     let cli = parse_cli();
 
-    // Choisir owns styles beyond its dialoguer theme. Resolve stderr styling
-    // once at the binary edge so those rows honor the same explicit color policy.
-    console::set_colors_enabled_stderr(theme::Theme::resolve(cli.global.color).is_colored());
+    // Before any detection: choisir and indicatif follow `console`, whose own
+    // detection reads fewer variables and knows nothing about `--color`.
+    set_color_choice(cli.global.color.into());
+    console::set_colors_enabled(detect_stream(Stream::Stdout).has_color());
+    console::set_colors_enabled_stderr(detect_stream(Stream::Stderr).has_color());
 
     install_diagnostic_hook(&cli);
 
@@ -66,7 +70,9 @@ fn main() -> ExitCode {
                 // Stdout, and still a non-zero exit. A caller reads the code
                 // to branch and the exit status to fail; neither substitutes
                 // for the other.
-                println!("{}", report::error(&error));
+                // Nothing is left to tell about a stdout that cannot be
+                // written: the exit status below already says it failed.
+                let _ = commands::write_json(&report::error(&error));
             } else {
                 // `{:?}` is miette's rendered diagnostic — the code, the help,
                 // the source snippet — not the derive output. `{}` would print
@@ -79,14 +85,39 @@ fn main() -> ExitCode {
     }
 }
 
-/// Resolve presentation before clap's help and argument errors can exit.
+/// Parse the arguments, or print what clap has to say about them and exit.
 fn parse_cli() -> Cli {
     let argv: Vec<_> = std::env::args_os().collect();
+    Cli::try_parse_from(&argv).unwrap_or_else(|message| {
+        set_color_choice(requested_color(&argv).into());
+        // Clap has one color setting for both streams. Help goes to stdout and
+        // errors go to stderr: asking the wrong one puts escape codes in a file
+        // when only the other is a terminal.
+        let stream = if message.use_stderr() {
+            Stream::Stderr
+        } else {
+            Stream::Stdout
+        };
+        let color = if detect_stream(stream).has_color() {
+            clap::ColorChoice::Always
+        } else {
+            clap::ColorChoice::Never
+        };
+        // Parsed again, because a message keeps the color setting of the command that produced it.
+        match Cli::command().color(color).try_get_matches_from(&argv) {
+            Err(message) => message.exit(),
+            Ok(_) => message.exit(),
+        }
+    })
+}
+
+/// The value of `--color` in arguments that did not produce a [`Cli`].
+fn requested_color(argv: &[OsString]) -> cli::ColorChoice {
     // Probe the actual grammar rather than scanning argv: option values and
     // tokens after `--` must never become accidental color instructions.
     // Help/version actions must be inert because ignore_errors only suppresses
     // failures, not the successful early exits used to display help and version.
-    let probe = Cli::command()
+    Cli::command()
         .ignore_errors(true)
         .disable_help_subcommand(true)
         .disable_help_flag(true)
@@ -104,20 +135,10 @@ fn parse_cli() -> Cli {
                 .long("version")
                 .action(ArgAction::Count),
         )
-        .get_matches_from(&argv);
-    // The probe can stop at invalid input (including the synthetic `help`
-    // path). Only the fresh strict parser below decides validity and exits.
-    let choice = probe
-        .get_one::<cli::ColorChoice>("color")
+        .get_matches_from(argv)
+        .get_one("color")
         .copied()
-        .unwrap_or(cli::ColorChoice::Auto);
-    let color = if theme::Theme::resolve(choice).is_colored() {
-        clap::ColorChoice::Always
-    } else {
-        clap::ColorChoice::Never
-    };
-    let mut matches = Cli::command().color(color).get_matches_from(argv);
-    Cli::from_arg_matches_mut(&mut matches).unwrap_or_else(|error| error.exit())
+        .unwrap_or(cli::ColorChoice::Auto)
 }
 
 /// Configure how diagnostics are rendered.
@@ -128,15 +149,14 @@ fn install_diagnostic_hook(cli: &Cli) {
         return;
     }
 
-    let colored = theme::Theme::resolve(cli.global.color).is_colored();
+    let colored = detect_stream(Stream::Stderr).has_color();
     let verbose = cli.global.verbose > 0;
 
     // Ignored deliberately: the hook can only fail if one is already
     // installed, which cannot happen this early. Refusing to start over
     // terminal formatting would be absurd.
     let _ = ConsoleHandler::builder()
-        // Decided by our own precedence, which `--color` is part of.
-        .color(colored)
+        // Plain output is ASCII too, so that a log stays readable anywhere.
         .unicode(colored)
         // Links are escape sequences too: plain output must not have them.
         .links(verbose && colored)

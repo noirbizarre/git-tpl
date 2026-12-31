@@ -66,7 +66,7 @@ pub fn run(args: TestArgs, global: &GlobalArgs) -> Result<u8, OpError> {
     report_ignored_paths(&ctx.out, &report.template.ignored);
 
     if global.json {
-        println!("{}", crate::report::success(json(&report)));
+        super::print_success(json(&report))?;
     } else {
         print_text(&ctx, &report, args.write);
     }
@@ -113,7 +113,7 @@ enum TestProgress {
     /// `GITHUB_ACTIONS=true` in the environment, and not `--json`/`--quiet`.
     ///
     /// No opt-out flag exists, matching this project's other CI
-    /// auto-detection (`theme::decide`'s `TERM=dumb`) — the signal is
+    /// auto-detection (`Theme::detect`'s `TERM=dumb`) — the signal is
     /// unambiguous and does not need a knob. Every case is wrapped in a
     /// `::group::`/`::endgroup::` workflow command, command output is
     /// forwarded unconditionally (as `-v` would), and a failing case gets
@@ -140,8 +140,7 @@ impl TestProgress {
     }
 
     /// The dispatch itself, with every input a parameter rather than read
-    /// from the environment — the same separation [`crate::theme::decide`]
-    /// already uses for the same reason: a real terminal cannot be faked for
+    /// from the environment: a real terminal cannot be faked for
     /// a test, but a `bool` can, so the *decision* stays testable even though
     /// [`new`](Self::new) that supplies it is not.
     fn choose(

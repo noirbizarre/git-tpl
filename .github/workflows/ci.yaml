@@ -25,9 +25,10 @@ env:
   # Windows ships lld-link; nextest links one executable per test target.
   CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: lld-link
 
+# Only runs of the same PR share a group; every push to main gets its own.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   lint:
@@ -36,8 +37,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The channel comes from the action ref, not rust-toolchain.toml,
-      # and each job installs the components it needs.
+      # Same channel as rust-toolchain.toml, which rustup obeys over the default
+      # this action sets. A job needing another one must set RUSTUP_TOOLCHAIN.
+      # Each job installs the components it needs.
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -175,6 +177,10 @@ jobs:
           directory: target/nextest/ci
           report_type: test_results
 
+      # nextest, which the coverage step runs, does not run documentation tests.
+      - name: Run documentation tests
+        run: mise run test:doc
+
   # `rust-version` in Cargo.toml is a promise. Without a job that keeps it,
   # it drifts the first time anyone uses a newer language feature.
   msrv:
@@ -200,7 +206,11 @@ jobs:
         with:
           cache-generation: msrv-v1
       - name: Check
-        run: mbx check --locked --all-targets
+        env:
+          # rust-toolchain.toml outranks the default toolchain set by the action:
+          # without this, the job silently checks stable instead of the MSRV.
+          RUSTUP_TOOLCHAIN: ${{ steps.msrv.outputs.version }}
+        run: mbx check --locked
 
   # SHA-256 support lives in the vendored libgit2, so it is also exercised as
   # the released binary compiles it, with optimisations and LTO.

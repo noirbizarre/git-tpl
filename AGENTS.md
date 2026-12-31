@@ -166,8 +166,10 @@ applied to a Rust field, would forbid the string form this object replaces.
 The exception is an `[extends]` entry of `context` and `status`, whose `revision` is a full commit ID: an ancestor is
 recorded without the name asked for. Changing it would break callers.
 
-**Errors are typed and actionable.** `thiserror` for the library, `miette` at the binary edge. A diagnostic must
-carry the two things the user does not already know: what specifically failed, and what to do. Compare:
+**Errors are typed and actionable.** `thiserror` and `miette`'s `Diagnostic` for the library, `miette-console` to render
+at the binary edge.
+A diagnostic must carry the two things the user does not already know: what specifically failed, and what to do.
+Compare:
 
 ```
   x could not load template data source `things`          ← useless

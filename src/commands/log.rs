@@ -25,7 +25,7 @@ pub fn run(args: LogArgs, global: &GlobalArgs) -> Result<u8, OpError> {
         &ctx.access,
     )?;
     if global.json {
-        println!("{}", crate::report::success(json(&log)));
+        super::print_success(json(&log))?;
     } else {
         ctx.out.blank();
         ctx.out
