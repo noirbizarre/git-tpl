@@ -158,7 +158,7 @@ backend = "cargo:cargo-nextest"
 specifiers = ["latest"]
 
 [[tools."cargo:git-tpl"]]
-version = "0.20.1"
+version = "0.21.0"
 backend = "cargo:git-tpl"
 specifiers = ["latest"]
 

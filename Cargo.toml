@@ -80,7 +80,7 @@ path = "src/lib.rs"
 thiserror = "2"
 miette = "7"
 # Renders miette diagnostics with `console` styles, instead of miette's `fancy` and its `owo-colors`.
-miette-console = "0.1"
+miette-console = "0.2"
 
 # Git. libgit2 bindings. `vendored-libgit2` builds libgit2 from source rather
 # than linking whatever the host happens to ship, so the six release targets and
@@ -145,7 +145,7 @@ clap_mangen = "0.3"
 console = "0.16"
 # Delegate Markdown parsing, styling and layout rather than maintaining a renderer.
 termimad = { version = "0.35", default-features = false }
-choisir = { version = "0.5.1", features = ["fuzzy"] }
+choisir = { version = "0.6", features = ["fuzzy"] }
 # Calendar conversion for changelog display and prompt-only datetime seeds;
 # UTC avoids host timezone differences.
 time = { version = "0.3", default-features = false, features = ["std"] }
