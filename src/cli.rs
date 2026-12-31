@@ -4,11 +4,30 @@
 //! another, and keeping them apart is what lets the library be used without
 //! the CLI.
 
+use clap::builder::styling::{AnsiColor, Effects, Styles};
 use clap::{Parser, Subcommand};
+
+/// The colours of `--help`. Clap's defaults are only bold and underlined.
+///
+/// ANSI palette colours rather than RGB, so they follow the terminal's theme.
+/// Errors keep clap's own colours.
+const STYLES: Styles = Styles::styled()
+    .header(AnsiColor::Yellow.on_default().effects(Effects::BOLD))
+    .usage(AnsiColor::Yellow.on_default().effects(Effects::BOLD))
+    .literal(AnsiColor::Cyan.on_default().effects(Effects::BOLD))
+    .placeholder(AnsiColor::Magenta.on_default());
 
 /// Git-native project templates
 #[derive(Debug, Parser)]
-#[command(name = "git-tpl", version, about, long_about = None)]
+#[command(
+    name = "git-tpl",
+    version,
+    about,
+    long_about = None,
+    styles = STYLES,
+    // `wrap_help` follows the terminal's width; very long lines are hard to read.
+    max_term_width = 100,
+)]
 pub struct Cli {
     /// Increase verbosity. Repeat for more.
     #[arg(short, long, global = true, action = clap::ArgAction::Count)]

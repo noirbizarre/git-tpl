@@ -32,8 +32,9 @@ categories = ["command-line-utilities", "development-tools"]
 # is mapped by hand, from that same catalogue — one override per selected
 # target, so this list never drifts from the publish matrix.
 #
-# `pkg-fmt = "bin"`: the publish workflow uploads the raw executable, not an
-# archive — see publish-release.yaml's "Build and stage the asset" step.
+# `pkg-fmt = "bin"`: these URLs point at the raw executables the publish workflow
+# uploads, not at a release archive — see publish-release.yaml's "Build and stage
+# the asset" step.
 [package.metadata.binstall]
 pkg-fmt = "bin"
 
@@ -85,24 +86,16 @@ strip = true
 # favour of the project if `git tpl update` ever touches it.
 
 [dependencies]
-# Errors & diagnostics. `thiserror` for typed errors inside the library,
-# `miette` to render them at the binary edge.
+# Errors & diagnostics. `thiserror` for typed errors, `miette` for the help
+# and codes they carry.
 thiserror = "2"
-miette = { version = "7", features = ["fancy"] }
+miette = "7"
 
 # CLI
 clap = { version = "4", features = ["derive", "env", "wrap_help"] }
-console = "0.16"
-demand = "2"
-
-# Configuration & serialisation
-serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["preserve_order"] }
+# Renders the diagnostics in the terminal, in place of miette's `fancy` feature.
+miette-console = "0.1"
 
 [dev-dependencies]
-assert_cmd = "2"
-predicates = "3"
-tempfile = "3"
+# Add the test helpers the project needs, for example `cargo add --dev rstest`.
 insta = { version = "1", features = ["filters"] }
-rstest = "0.29"
-pretty_assertions = "1"
