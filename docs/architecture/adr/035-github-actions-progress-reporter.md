@@ -25,7 +25,7 @@ to annotate — the case file itself.
 
 When `GITHUB_ACTIONS=true` is set (GitHub's own signal that a job runs there — no other variable is checked, and
 no flag exists to force or suppress this, matching this project's existing CI auto-detection philosophy, e.g.
-`TERM=dumb` in `theme::decide`) and the run is not `--json`/`--quiet`, `git tpl test` reports progress as:
+`TERM=dumb` in `Theme::detect`) and the run is not `--json`/`--quiet`, `git tpl test` reports progress as:
 
 - Every case wrapped in `::group::<case name>` / `::endgroup::`, so a scan of the log shows one line per case by
   default, expandable on demand.

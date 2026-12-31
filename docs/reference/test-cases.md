@@ -328,19 +328,19 @@ opposite: every entry in it runs regardless of anything failing before or within
 
 There is no timeout. A hanging command hangs the run.
 
-Every command also gets `CLICOLOR_FORCE=1` and `FORCE_COLOR=1` added to its environment, whenever `git tpl test`'s
-own output is colourised under the [effective colour policy](configuration.md#the-environment).
-Explicit `--color always` or force-colour variables can enable colour despite `NO_COLOR` or non-terminal stderr.
+Whenever `git tpl test`'s own output is colourised under the
+[effective colour policy](configuration.md#the-environment), every command gets `CLICOLOR_FORCE=1` and
+`FORCE_COLOR=true` added to its environment, and an inherited `NO_COLOR` is removed from it.
+`NO_COLOR` can only be inherited there when you pass `--color always`, which outranks it.
 A command talking to a pipe rather than a terminal otherwise assumes nobody can see colour.
 Capturing its output requires a pipe, but that output can still be shown on a real terminal.
-`commands.env` (or a list's own `env`) still wins for either variable,
-so a case that wants plain output from a tool that only checks these two can still ask for it.
+`commands.env` (or a list's own `env`) still wins for all three variables,
+so a case that wants plain output from a tool can still set `NO_COLOR = "1"`.
 
 A CI job wants colour for the same reason, but has to ask for it explicitly: a runner's shell is not a terminal,
 so `--color auto` (the default) never colourises there on its own — the same reason a workflow already sets
 `CARGO_TERM_COLOR=always` to get colour out of `cargo` itself. Set `FORCE_COLOR=1` or `CLICOLOR_FORCE=1` (or pass
-`--color always`) in the job's own environment — either variable works, they are treated as aliases for the same
-signal:
+`--color always`) in the job's own environment. Either variable works, unless the job also sets `NO_COLOR`:
 
 ```yaml
 env:
@@ -358,8 +358,9 @@ A command is rendered as a MiniJinja template — the same engine that renders e
 before it is word-split, against two names:
 
 - `env.*` — exactly what that command is about to be spawned with: the inherited environment, `TEMPLATE_ROOT`,
-  `CLICOLOR_FORCE`/`FORCE_COLOR` when set, and the list's own `env`/`commands.env`, all merged in the order
-  described above. `{{ env.TEMPLATE_ROOT }}` always names the same path `$TEMPLATE_ROOT` would inside the process.
+  the `CLICOLOR_FORCE`, `FORCE_COLOR` and `NO_COLOR` changes of a colourised run, and the list's own
+  `env`/`commands.env`, all merged in the order described above.
+  `{{ env.TEMPLATE_ROOT }}` always names the same path `$TEMPLATE_ROOT` would inside the process.
 - `answers.*` — the case's own `[answers]` table, exactly as written, with no defaults or computed values applied.
   Available to `before` as well as `rendered`/`after`/`finally`, since it comes from the case file itself rather
   than from a render.

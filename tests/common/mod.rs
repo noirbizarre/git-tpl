@@ -466,7 +466,12 @@ pub fn tpl(repo: &Repo, args: &[&str]) -> Output {
 /// styled output — without it the branch that *chooses* to style is never
 /// taken, and could be inverted without failing a single test.
 pub fn tpl_colored(repo: &Repo, args: &[&str]) -> Output {
-    run_tpl(&repo.path, repo.config_home(), args, "always", &[])
+    tpl_colored_with_env(repo, args, &[])
+}
+
+/// The same as [`tpl_colored`], with extra environment variables on the child.
+pub fn tpl_colored_with_env(repo: &Repo, args: &[&str], env: &[(&str, &str)]) -> Output {
+    run_tpl(&repo.path, repo.config_home(), args, "always", env)
 }
 
 /// Leave patch/stat color to Git's configuration and stdout detection.
@@ -489,6 +494,18 @@ pub fn tpl_outside(dir: &Path, config_home: &Path, args: &[&str]) -> Output {
     run_tpl(dir, config_home, args, "never", &[])
 }
 
+/// Every variable `console-colors` reads, so that a test sees none of the developer's own.
+pub const COLOR_VARIABLES: [&str; 8] = [
+    "CI",
+    "CLICOLOR",
+    "CLICOLOR_FORCE",
+    "COLORTERM",
+    "FORCE_COLOR",
+    "NO_COLOR",
+    "TERM",
+    "TERM_PROGRAM",
+];
+
 fn run_tpl(
     cwd: &Path,
     config_home: &Path,
@@ -505,9 +522,9 @@ fn run_tpl(
     command.args(args);
     // A template repository is resolved relative to the project, and a stray
     // ambient config would change what the tests exercise.
-    command.env_remove("NO_COLOR");
-    command.env_remove("FORCE_COLOR");
-    command.env_remove("CLICOLOR_FORCE");
+    for key in COLOR_VARIABLES {
+        command.env_remove(key);
+    }
     // The suite itself may run inside a real GitHub Actions job (its own CI);
     // without this, every test would pick up the GitHub Actions progress
     // reporter by accident. `tpl_with_env` re-adds it deliberately for the

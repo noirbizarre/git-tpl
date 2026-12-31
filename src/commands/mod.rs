@@ -137,7 +137,7 @@ impl Standalone {
         Ok(Self {
             access: access(global)?,
             out: Reporter {
-                theme: Theme::resolve(global.color),
+                theme: Theme::detect(),
                 global: global.clone(),
             },
             user: UserConfig::load()?,
@@ -194,7 +194,7 @@ impl Session {
             repo,
             root,
             out: Reporter {
-                theme: Theme::resolve(global.color),
+                theme: Theme::detect(),
                 global: global.clone(),
             },
             user: UserConfig::load()?,

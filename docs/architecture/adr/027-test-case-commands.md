@@ -183,9 +183,10 @@ Fixed by rendering a command as a MiniJinja template — the engine every other 
 already rendered by — before it is word-split, against two names:
 
 - `env`, exactly what this command is about to be spawned with: the inherited environment, `TEMPLATE_ROOT`,
-  `CLICOLOR_FORCE`/`FORCE_COLOR` when set, and this list's own `env`/`commands.env`, in that same order. `{{ env.X
-  }}` in a command and `$X` inside the process it spawns can never disagree, because both are built from the one
-  merged map.
+  the colour variables of a colourised run (`CLICOLOR_FORCE` and `FORCE_COLOR` set, `NO_COLOR` removed), and this
+  list's own `env`/`commands.env`, in that same order.
+  `{{ env.X }}` in a command and `$X` inside the process it spawns can never disagree, because both are built from the
+  one merged map.
 - `answers`, the case's own `[answers]` table, unresolved — not `computed`, `data` or `template`, none of which
   exist until a render has actually run, so none of which `before` could ever see. `answers` alone is available to
   every list uniformly, because it is literally the case file's own text, not something evaluation produces.

@@ -757,3 +757,19 @@ fn boolean_confirmations_support_arrow_navigation_and_clean_cancellation() {
         );
     }
 }
+
+/// Help goes to stdout and errors go to stderr. When only stderr is a terminal,
+/// coloring both from it writes escape codes into the redirected help.
+#[test]
+fn parser_messages_are_colored_for_the_stream_they_go_to() {
+    let world = World::new();
+    let (status, stderr, help) = Terminal::start(&world, &["help"]).finish();
+    assert!(status.success(), "{stderr}");
+    assert!(help.contains("Usage: git tpl"), "{help}");
+    assert!(!help.contains('\x1b'), "{help:?}");
+
+    let (status, stderr, stdout) = Terminal::start(&world, &["unknown"]).finish();
+    assert_eq!(status.exit_code(), 2);
+    assert!(stderr.contains("\x1b["), "{stderr:?}");
+    assert!(stdout.is_empty(), "{stdout}");
+}

@@ -6,10 +6,9 @@
 //! `--json` leaves stdout machine-readable.
 
 use console::Style;
+use console_colors::{Stream, detect_stream};
 
 use tpl::ops::{Proposal, Selection};
-
-use crate::cli::ColorChoice;
 
 /// Clap uses its own style types; keep its palette aligned with human reports.
 pub fn clap_styles() -> clap::builder::Styles {
@@ -84,67 +83,22 @@ impl Theme {
         }
     }
 
-    /// Decide from the environment.
-    pub fn resolve(choice: ColorChoice) -> Self {
-        match choice {
-            ColorChoice::Always => Self::colored(),
-            ColorChoice::Never => Self::plain(),
-            ColorChoice::Auto => {
-                if decide(
-                    std::env::var("NO_COLOR").ok().as_deref(),
-                    std::env::var("FORCE_COLOR").ok().as_deref(),
-                    std::env::var("CLICOLOR_FORCE").ok().as_deref(),
-                    std::env::var("TERM").ok().as_deref(),
-                    console::user_attended_stderr(),
-                ) {
-                    Self::colored()
-                } else {
-                    Self::plain()
-                }
-            }
+    /// Follow the colour support of stderr, where human output goes.
+    ///
+    /// `main` has already recorded `--color`, which outranks the environment.
+    pub fn detect() -> Self {
+        if detect_stream(Stream::Stderr).has_color() {
+            Self::colored()
+        } else {
+            Self::plain()
         }
     }
 
-    /// Whether this theme colourises, for callers that must decide separately —
-    /// miette's handler takes its own colour flag.
+    /// Whether this theme colourises, for callers that choose between two
+    /// renderings rather than between two styles.
     pub fn is_colored(&self) -> bool {
         self.colored
     }
-}
-
-/// Whether to colourise, given the environment.
-///
-/// Pure, so the precedence can be tested without setting process-wide
-/// environment variables — which is both racy under a parallel test runner and
-/// impossible to assert cleanly.
-pub fn decide(
-    no_color: Option<&str>,
-    force_color: Option<&str>,
-    clicolor_force: Option<&str>,
-    term: Option<&str>,
-    is_terminal: bool,
-) -> bool {
-    // https://force-color.org — an explicit request wins over everything,
-    // including not being a terminal, because that is what CI systems set.
-    // Checked ahead of `CLICOLOR_FORCE`: the clicolors standard itself
-    // (https://bixense.com/clicolors/, now deprecated in `FORCE_COLOR`'s
-    // favour) says software supporting it "should treat FORCE_COLOR as an
-    // alias for CLICOLOR_FORCE, enabling colour whenever either is set" — so
-    // both get the same "present and not `0`" rule, not two different ones.
-    if force_color.is_some_and(|v| v != "0") {
-        return true;
-    }
-    if clicolor_force.is_some_and(|v| v != "0") {
-        return true;
-    }
-    // https://no-color.org — presence is the signal, whatever the value.
-    if no_color.is_some() {
-        return false;
-    }
-    if term == Some("dumb") {
-        return false;
-    }
-    is_terminal
 }
 
 // --- line helpers -----------------------------------------------------------
@@ -834,38 +788,6 @@ mod tests {
         assert!(
             shown.contains("It keeps `{{ tool }}` and `{{ task }}`"),
             "{shown}"
-        );
-    }
-
-    #[rstest]
-    // An explicit request wins over not being a terminal — that is exactly the
-    // case CI systems set it for. Either variable, since they are aliases.
-    #[case(None, None, Some("1"), None, false, true)]
-    #[case(None, Some("1"), None, None, false, true)]
-    // `0` is a no-op for either variable, not a request to disable colour —
-    // there is nothing left to force it on here, so it falls through to
-    // "no terminal" and stays plain.
-    #[case(None, Some("0"), None, None, false, false)]
-    // NO_COLOR wins over being a terminal, whatever its value.
-    #[case(Some(""), None, None, None, true, false)]
-    #[case(Some("1"), None, None, None, true, false)]
-    // ...but not over an explicit force, from either variable.
-    #[case(Some("1"), None, Some("1"), None, false, true)]
-    #[case(Some("1"), Some("1"), None, None, false, true)]
-    #[case(None, None, None, Some("dumb"), true, false)]
-    #[case(None, None, None, Some("xterm"), true, true)]
-    #[case(None, None, None, Some("xterm"), false, false)]
-    fn colour_precedence_is_explicit_request_then_refusal_then_terminal(
-        #[case] no_color: Option<&str>,
-        #[case] force_color: Option<&str>,
-        #[case] clicolor_force: Option<&str>,
-        #[case] term: Option<&str>,
-        #[case] is_terminal: bool,
-        #[case] expected: bool,
-    ) {
-        assert_eq!(
-            decide(no_color, force_color, clicolor_force, term, is_terminal),
-            expected
         );
     }
 

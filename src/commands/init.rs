@@ -227,7 +227,7 @@ pub fn run(args: InitArgs, global: &GlobalArgs) -> Result<u8, OpError> {
             tpl::note::Formatting::Allowed
         } else {
             // Covers `--color never`, `NO_COLOR`, `TERM=dumb` and a piped
-            // stderr, all of which `Theme::resolve` has already decided. One
+            // stderr, all of which `Theme::detect` has already decided. One
             // decision, so the message cannot come to disagree with the rest of
             // the output about whether this is a terminal.
             tpl::note::Formatting::Stripped

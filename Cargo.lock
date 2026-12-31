@@ -920,6 +920,7 @@ dependencies = [
  "clap_complete",
  "clap_mangen",
  "console",
+ "console-colors",
  "deunicode",
  "git2",
  "hex",

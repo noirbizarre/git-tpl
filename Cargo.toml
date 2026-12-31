@@ -143,6 +143,8 @@ clap = { version = "4", features = ["derive", "env", "wrap_help", "string"] }
 clap_complete = "4"
 clap_mangen = "0.3"
 console = "0.16"
+# Decides when output is colored, for `console`, `miette-console` and clap alike.
+console-colors = "0.2.1"
 # Delegate Markdown parsing, styling and layout rather than maintaining a renderer.
 termimad = { version = "0.35", default-features = false }
 choisir = { version = "0.6", features = ["fuzzy"] }

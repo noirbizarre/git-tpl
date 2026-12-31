@@ -1,5 +1,7 @@
 //! Help exits during argument parsing, before normal command presentation.
 
+mod common;
+
 use assert_cmd::Command;
 
 fn help(args: &[&str], env: &[(&str, &str)]) -> std::process::Output {
@@ -8,7 +10,7 @@ fn help(args: &[&str], env: &[(&str, &str)]) -> std::process::Output {
     command.current_dir(dir.path()).args(args);
     // Child-local settings avoid both ambient terminal preferences and races
     // between parallel tests exercising contradictory environment policies.
-    for key in ["NO_COLOR", "FORCE_COLOR", "CLICOLOR_FORCE", "TERM"] {
+    for key in common::COLOR_VARIABLES {
         command.env_remove(key);
     }
     command.env("TERM", "dumb");
@@ -33,6 +35,16 @@ fn runtime_diagnostics_highlight_code_instead_of_printing_delimiters() {
             false,
         ),
         (vec!["status"], vec![("NO_COLOR", "1")], false),
+        (
+            vec!["status"],
+            vec![("NO_COLOR", "1"), ("FORCE_COLOR", "1")],
+            false,
+        ),
+        (
+            vec!["--color=always", "status"],
+            vec![("NO_COLOR", "1")],
+            true,
+        ),
     ] {
         let out = help(&args, &env);
         assert_eq!(out.status.code(), Some(1), "{out:?}");
@@ -139,11 +151,17 @@ fn switch_and_update_expose_opt_in_merge_without_changing_pull_options() {
 fn help_uses_the_shared_color_environment_precedence() {
     for (env, colored) in [
         (vec![], false),
-        (vec![("NO_COLOR", "")], false),
         (vec![("FORCE_COLOR", "1")], true),
         (vec![("CLICOLOR_FORCE", "1")], true),
         (vec![("FORCE_COLOR", "0")], false),
-        (vec![("NO_COLOR", "1"), ("FORCE_COLOR", "1")], true),
+        (vec![("FORCE_COLOR", "false")], false),
+        // A user who exports NO_COLOR keeps plain output, whatever else is set.
+        (vec![("NO_COLOR", "1"), ("FORCE_COLOR", "1")], false),
+        (vec![("NO_COLOR", "1"), ("CLICOLOR_FORCE", "1")], false),
+        // An empty variable counts as unset, on either side.
+        (vec![("NO_COLOR", ""), ("FORCE_COLOR", "1")], true),
+        (vec![("FORCE_COLOR", "")], false),
+        (vec![("CLICOLOR_FORCE", "")], false),
     ] {
         let out = help(&["help"], &env);
         assert!(out.status.success(), "{out:?}");

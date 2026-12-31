@@ -1427,7 +1427,7 @@ pub struct RunOptions<'a> {
     pub write: bool,
     /// Whether `[commands]` (and `git`, ADR-033) run at all this run.
     pub run_commands: bool,
-    /// Told to `[commands]` children via `CLICOLOR_FORCE`/`FORCE_COLOR`.
+    /// Told to `[commands]` children via [`FORCED_COLOR_ENV`].
     ///
     /// Sourced from the caller's own colour decision (`Theme::is_colored`),
     /// never decided here: `ops` has no terminal to ask.
@@ -2243,6 +2243,12 @@ fn execute_commands(
     run
 }
 
+/// What asks a command for colour although it writes to a pipe.
+///
+/// `true` rather than `1` for `FORCE_COLOR`: a number is a colour level, and
+/// `1` would limit a capable terminal to 16 colours.
+const FORCED_COLOR_ENV: [(&str, &str); 2] = [("CLICOLOR_FORCE", "1"), ("FORCE_COLOR", "true")];
+
 /// Render `command` as a MiniJinja template before it is word-split, against
 /// `env` — mirroring exactly what this command is about to be spawned with,
 /// in the same precedence order `run_one` builds below, so `{{ env.X }}`
@@ -2284,8 +2290,10 @@ fn expand_command(
         minijinja::Value::from(root.display().to_string()),
     );
     if color {
-        ctx_env.insert("CLICOLOR_FORCE".to_string(), minijinja::Value::from("1"));
-        ctx_env.insert("FORCE_COLOR".to_string(), minijinja::Value::from("1"));
+        ctx_env.remove("NO_COLOR");
+        for (key, value) in FORCED_COLOR_ENV {
+            ctx_env.insert(key.to_string(), minijinja::Value::from(value));
+        }
     }
     for (key, value) in env {
         ctx_env.insert(key.clone(), minijinja::Value::from(value.as_str()));
@@ -2372,9 +2380,11 @@ fn run_one(
         // nobody can see colour and silently prints in black and white —
         // exactly backwards when that output is about to be shown on a real
         // terminal, live under `-v` or in a failure report either way.
+        // `NO_COLOR` outranks both variables, and `--color always` can have
+        // overridden it here: inherited, it would undo them in the child.
         // `env` below is applied after, so a case's own declaration still
-        // wins for either key.
-        cmd.env("CLICOLOR_FORCE", "1").env("FORCE_COLOR", "1");
+        // wins for any of the three.
+        cmd.env_remove("NO_COLOR").envs(FORCED_COLOR_ENV);
     }
     cmd.envs(env);
 

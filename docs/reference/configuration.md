@@ -415,9 +415,10 @@ See [`git tpl diff`](../commands/diff.md#your-git-display-settings) for pager an
 | `SSH_AUTH_SOCK` | The SSH agent used when a git remote needs authenticating, tried before the default keys. |
 | `ALL_PROXY`, `HTTPS_PROXY`, `HTTP_PROXY` | The proxy for [HTTP data sources](data/remote.md), in upper or lower case. The first one set, in this order, is used for every request. Cloning and fetching Git repositories does not use them. |
 | `NO_PROXY` | Hosts reached without that proxy. |
-| `NO_COLOR` | [no-color.org](https://no-color.org). Presence is the signal, whatever the value. |
-| `FORCE_COLOR` / `CLICOLOR_FORCE` | [force-color.org](https://force-color.org) and [bixense.com/clicolors](https://bixense.com/clicolors/) respectively — treated as aliases for the same signal, as the (now-deprecated) clicolors standard itself recommends. Either, with any value but `0`, forces colour. |
-| `TERM` | `dumb` means no colour. |
+| `NO_COLOR` | [no-color.org](https://no-color.org). Any value but an empty one disables colour, including `0`. |
+| `FORCE_COLOR` | [force-color.org](https://force-color.org). `0` and `false` disable colour; any other value forces it. |
+| `CLICOLOR_FORCE` / `CLICOLOR` | [bixense.com/clicolors](https://bixense.com/clicolors/). `CLICOLOR_FORCE` forces colour unless it is `0`; `CLICOLOR=0` disables it. |
+| `TERM`, `COLORTERM`, `TERM_PROGRAM`, `CI` | What the terminal supports. `TERM=dumb` means no colour. |
 | `GITHUB_ACTIONS` | `true` enables GitHub Actions annotations in `git tpl test`; see [test output](test-cases.md#under-github-actions). |
 
 Colour precedence, highest first — `--color` decides outright when it is not `auto`, and only then does the
@@ -425,21 +426,32 @@ environment get a say:
 
 ```
 1.  --color always | never
-2.  FORCE_COLOR / CLICOLOR_FORCE   set and not `0` → colour, even when not a terminal
-3.  NO_COLOR                      set at all → no colour
-4.  TERM=dumb                     → no colour
-5.  is stderr a terminal?
+2.  NO_COLOR                   → no colour
+3.  FORCE_COLOR                `0` or `false` → no colour, anything else → colour
+4.  CLICOLOR_FORCE             not `0` → colour
+5.  CLICOLOR=0                 → no colour
+6.  not a terminal             → no colour
+7.  does the terminal support colour?
 ```
 
-`FORCE_COLOR`/`CLICOLOR_FORCE` outrank `NO_COLOR` and outrank not being a terminal, which is deliberate: that is
-what CI systems set to get coloured logs, and a build that asked for colour explicitly has said something a
-heuristic has not.
+An empty variable counts as unset.
+If you export `NO_COLOR`, you get plain output even where `FORCE_COLOR` is set.
+To force colour for one command, use `--color always`, or clear the variable: `NO_COLOR= FORCE_COLOR=1 git tpl status`.
+
+`FORCE_COLOR` and `CLICOLOR_FORCE` also apply when the output is not a terminal,
+which is how a CI job gets coloured logs.
+
+A terminal supports colour unless `TERM` names one that does not, such as `dumb`, `unknown` or `vt100`.
+When `TERM` is unset, Linux and macOS terminals get colour only if `COLORTERM`, `CLICOLOR` or `CI` is set.
+The complete rules are those of [console-colors](https://github.com/noirbizarre/console-colors#precedence).
 
 These rules govern git-tpl's own output.
 In command messages, diagnostics and prompts, inline code such as paths, identifiers and suggested commands
 uses cyan highlighting when colour is enabled, and backtick delimiters in plain output.
 JSON retains the original text without terminal styling.
-They also apply to built-in help and argument-parsing errors, using the same stderr terminal detection.
+They also apply to built-in help and argument-parsing errors.
+Terminal detection follows the stream you read: stdout for help, stderr for errors and everything else.
+Help redirected to a file is therefore plain, even when you run the command in a terminal.
 For command-specific help, put colour options first: `git tpl --color always help update`.
 On malformed input, colour options encountered after the parsing failure may not affect its diagnostic.
 For `diff` patches and diffstats, `--color=always|never` overrides Git's colors,

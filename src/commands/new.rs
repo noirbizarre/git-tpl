@@ -10,7 +10,7 @@ pub fn run(global: &GlobalArgs) -> Result<u8, OpError> {
     // Bootstrapping needs neither a source cache nor personal configuration;
     // an unrelated invalid user config must not prevent creating a manifest.
     let out = super::Reporter {
-        theme: Theme::resolve(global.color),
+        theme: Theme::detect(),
         global: global.clone(),
     };
     out.say("Created template.toml");
