@@ -28,6 +28,7 @@ docs_accent = "deep orange"
 gh_ship_token_mode = "app"
 homebrew = true
 homebrew_tap = "noirbizarre/homebrew-tap"
+insta = true
 keywords = "git,template,scaffolding,minijinja,project"
 kind = "library+binary"
 logos = [
