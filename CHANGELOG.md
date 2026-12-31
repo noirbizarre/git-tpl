@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.22.0](https://github.com/noirbizarre/git-tpl/compare/0.21.0..0.22.0) - 2026-12-31
+
+### 💫 Features
+
+- **cli**  🚨 **breaking** Use console-colors to decide when output is colored ([#282](https://github.com/noirbizarre/git-tpl/issues/282)) - ([741dae8](https://github.com/noirbizarre/git-tpl/commit/741dae8120fef99f5b2d9564fe5434e006b69a61))
+- **cli**  🚨 **breaking** Use console-colors to decide when output is colored - ([1cbcf1e](https://github.com/noirbizarre/git-tpl/commit/1cbcf1e4b8474e151f217a83d63c52ccfb8f7a78))
+- **json** Indent and color `--json` output on a terminal - ([10beb7b](https://github.com/noirbizarre/git-tpl/commit/10beb7bc837bbc116bd984db8b8eeeea3b90fe79))
+
+### 🏗️ Build
+
+- **deps** Update choisir, miette-console and the locked dependencies - ([09278b6](https://github.com/noirbizarre/git-tpl/commit/09278b652f11bcb45ec5c0ed931fab677aa3c909))
+
+### 🧹 Chores
+
+- **tpl** Keep insta in the template answers - ([acb8956](https://github.com/noirbizarre/git-tpl/commit/acb8956ad7e16581960a54adae2ecaecc96251e9))
+
+### Tpl
+
+- Render rust at main - ([c08545c](https://github.com/noirbizarre/git-tpl/commit/c08545c8c4a49c410c5c1acb23976e6161b9750e))
+
 ## [0.21.0](https://github.com/noirbizarre/git-tpl/compare/0.20.1..0.21.0) - 2026-12-30
 
 ### 💫 Features
